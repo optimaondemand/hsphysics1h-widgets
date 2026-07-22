@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Force and Acceleration Explorer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 1.2rem;
+    color: #60a5fa;
+    text-align: center;
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    margin-bottom: 20px;
+  }
+  .equation-bar {
+    text-align: center;
+    font-size: 1.4rem;
+    color: #f8fafc;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px;
+    margin-bottom: 20px;
+    letter-spacing: 0.05em;
+  }
+  .equation-bar span { color: #60a5fa; }
+  .panels {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .input-panel {
+    flex: 1 1 260px;
+    background: #1e293b;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    padding: 18px;
+  }
+  .input-panel h2 {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 14px;
+  }
+  .force-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .force-row label {
+    font-size: 0.8rem;
+    color: #cbd5e1;
+    width: 70px;
+    flex-shrink: 0;
+  }
+  .force-row input[type="number"] {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    color: #f1f5f9;
+    padding: 5px 8px;
+    font-size: 0.9rem;
+    min-width: 0;
+  }
+  .force-row input[type="number"]:focus {
+    outline: none;
+    border-color: #60a5fa;
+  }
+  .dir-toggle {
+    display: flex;
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .dir-toggle button {
+    background: none;
+    border: none;
+    color: #94a3b8;
+    padding: 5px 10px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+  .dir-toggle button.active {
+    background: #3b82f6;
+    color: #fff;
+  }
+  .add-btn, .remove-btn {
+    background: none;
+    border: 1px solid #475569;
+    border-radius: 5px;
+    color: #94a3b8;
+    cursor: pointer;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    transition: all 0.15s;
+  }
+  .add-btn:hover { border-color: #60a5fa; color: #60a5fa; }
+  .remove-btn:hover { border-color: #f87171; color: #f87171; }
+  .mass-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #334155;
+  }
+  .mass-row label {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+    flex-shrink: 0;
+  }
+  .mass-row input[type="range"] {
+    flex: 1;
+    accent-color: #60a5fa;
+  }
+  .mass-val {
+    font-size: 0.9rem;
+    color: #f8fafc;
+    min-width: 60px;
+    text-align: right;
+  }
+  .result-panel {
+    flex: 1 1 260px;
+    background: #1e293b;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .result-panel h2 {
+    font-size: 0.85rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .result-card {
+    background: #0f172a;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    padding: 12px 14px;
+  }
+  .result-card .label {
+    font-size: 0.75rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .result-card .value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    color: #60a5fa;
+    line-height: 1;
+  }
+  .result-card .unit {
+    font-size: 0.8rem;
+    color: #94a3b8;
+    margin-left: 4px;
+  }
+  .vector-canvas {
+    width: 100%;
+    height: 80px;
+    background: #0f172a;
+    border-radius: 8px;
+    border: 1px solid #334155;
+    display: block;
+  }
+  .force-breakdown {
+    font-size: 0.78rem;
+    color: #64748b;
+    margin-top: 6px;
+  }
+  .force-breakdown span { color: #94a3b8; }
+  .note {
+    font-size: 0.72rem;
+    color: #475569;
+    line-height: 1.4;
+    margin-top: 4px;
+  }
+</style>
+</head>
+<body>
+<h1>Force and Acceleration Explorer</h1>
+<p class="subtitle">F<sub>net</sub> = m · a &nbsp;|&nbsp; Newton's Second Law</p>
+<div class="equation-bar">
+  <span id="eq-fnet">F<sub>net</sub> = 0 N</span>
+  &nbsp;=&nbsp;
+  <span id="eq-mass">m</span>
+  &nbsp;·&nbsp;
+  <span id="eq-accel">a</span>
+</div>
+
+<div class="panels">
+  <div class="input-panel">
+    <h2>Forces Acting on Object</h2>
+    <div id="force-list"></div>
+    <button class="add-btn" onclick="addForce()">+ Add Force</button>
+    <div class="mass-row">
+      <label>Mass (kg):</label>
+      <input type="range" id="mass-slider" min="0.5" max="50" step="0.5" value="5" oninput="update()">
+      <span class="mass-val"><span id="mass-display">5.0</span> kg</span>
+    </div>
+  </div>
+
+  <div class="result-panel">
+    <h2>Results</h2>
+    <canvas class="vector-canvas" id="vec-canvas"></canvas>
+    <div class="result-card">
+      <div class="label">Net Force</div>
+      <div class="value"><span id="fnet-val">0.0</span><span class="unit">N</span></div>
+      <div class="force-breakdown" id="breakdown"></div>
+    </div>
+    <div class="result-card">
+      <div class="label">Acceleration</div>
+      <div class="value"><span id="accel-val">0.00</span><span class="unit">m/s²</span></div>
+      <div class="note" id="dir-note">No net force — object is in equilibrium.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let forces = [
+    { mag: 30, dir: 1 },
+    { mag: 12, dir: -1 }
+  ];
+
+  function addForce() {
+    forces.push({ mag: 10, dir: 1 });
+    renderForces();
+    update();
+  }
+
+  function removeForce(i) {
+    forces.splice(i, 1);
+    renderForces();
+    update();
+  }
+
+  function toggleDir(i) {
+    forces[i].dir *= -1;
+    document.querySelectorAll('.dir-toggle')[i].querySelectorAll('button').forEach((b, bi) => {
+      b.classList.toggle('active', (bi === 0 && forces[i].dir === 1) || (bi === 1 && forces[i].dir === -1));
+    });
+    update();
+  }
+
+  function renderForces() {
+    const list = document.getElementById('force-list');
+    list.innerHTML = '';
+    forces.forEach((f, i) => {
+      const row = document.createElement('div');
+      row.className = 'force-row';
+      row.innerHTML = `
+        <label>F${i+1} (N):</label>
+        <input type="number" min="0" max="500" step="1" value="${f.mag}"
+          oninput="forces[${i}].mag=Math.max(0,parseFloat(this.value)||0);update()">
+        <div class="dir-toggle">
+          <button onclick="forces[${i}].dir=1;this.classList.add('active');this.nextElementSibling.classList.remove('active');update()"
+            class="${f.dir===1?'active':''}">→ +</button>
+          <button onclick="forces[${i}].dir=-1;this.classList.add('active');this.previousElementSibling.classList.remove('active');update()"
+            class="${f.dir===-1?'active':''}">← −</button>
+        </div>
+        ${forces.length > 1 ? `<button class="remove-btn" onclick="removeForce(${i})">✕</button>` : ''}
+      `;
+      list.appendChild(row);
+    });
+  }
+
+  function update() {
+    const mass = parseFloat(document.getElementById('mass-slider').value);
+    document.getElementById('mass-display').textContent = mass.toFixed(1);
+
+    const pos = forces.filter(f => f.dir === 1).reduce((s,f) => s+f.mag, 0);
+    const neg = forces.filter(f => f.dir === -1).reduce((s,f) => s+f.mag, 0);
+    const fnet = pos - neg;
+    const accel = fnet / mass;
+
+    document.getElementById('fnet-val').textContent = fnet.toFixed(1);
+    document.getElementById('accel-val').textContent = accel.toFixed(2);
+    document.getElementById('mass-display').textContent = mass.toFixed(1);
+
+    const posForces = forces.filter(f=>f.dir===1).map(f=>f.mag+'N →').join(', ');
+    const negForces = forces.filter(f=>f.dir===-1).map(f=>f.mag+'N ←').join(', ');
+    let bd = '';
+    if (posForces) bd += `<span>Rightward:</span> ${posForces} = ${pos.toFixed(1)} N<br>`;
+    if (negForces) bd += `<span>Leftward:</span> ${negForces} = ${neg.toFixed(1)} N`;
+    document.getElementById('breakdown').innerHTML = bd;
+
+    const eqFnet = document.getElementById('eq-fnet');
+    eqFnet.innerHTML = `F<sub>net</sub> = ${fnet.toFixed(1)} N`;
+
+    const dirNote = document.getElementById('dir-note');
+    if (Math.abs(fnet) < 0.01) {
+      dirNote.textContent = 'Net force = 0 — object is in equilibrium.';
+    } else {
+      dirNote.textContent = `Direction: ${accel > 0 ? 'rightward (+)' : 'leftward (−)'}`;
+    }
+
+    drawVectors(fnet, pos, neg, mass);
+  }
+
+  function drawVectors(fnet, pos, neg, mass) {
+    const canvas = document.getElementById('vec-canvas');
+    const ctx = canvas.getContext('2d');
+    const W = canvas.offsetWidth;
+    const H = canvas.offsetHeight;
+    canvas.width = W;
+    canvas.height = H;
+
+    ctx.clearRect(0, 0, W, H);
+
+    const cx = W / 2;
+    const cy = H / 2;
+    const scale = Math.max(pos, neg, 1);
+    const maxLen = (W / 2) - 20;
+
+    function arrow(x1, x2, y, color, label) {
+      if (Math.abs(x2 - x1) < 2) return;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      const dir = x2 > x1 ? 1 : -1;
+      ctx.beginPath();
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - dir * 8, y - 5);
+      ctx.lineTo(x2 - dir * 8, y + 5);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.fillStyle = color;
+      ctx.font = '11px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText(label, (x1 + x2) / 2, y - 8);
+    }
+
+    if (pos > 0) arrow(cx, cx + (pos/scale)*maxLen, cy - 14, '#34d399', pos.toFixed(0)+'N →');
+    if (neg > 0) arrow(cx, cx - (neg/scale)*maxLen, cy + 14, '#f87171', neg.toFixed(0)+'N ←');
+
+    if (Math.abs(fnet) > 0.1) {
+      const netColor = '#60a5fa';
+      arrow(cx, cx + (fnet/scale)*maxLen, cy, netColor, 'Fnet='+fnet.toFixed(1)+'N');
+    } else {
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px Segoe UI';
+      ctx.textAlign = 'center';
+      ctx.fillText('Net Force = 0 — Equilibrium', cx, cy + 4);
+    }
+  }
+
+  renderForces();
+  update();
+  window.addEventListener('resize', update);
+</script>
+</body>
+</html>

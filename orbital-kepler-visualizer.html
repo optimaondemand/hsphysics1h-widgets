@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbital &amp; Kepler Visualizer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+  }
+  .equation {
+    text-align: center;
+    font-size: 0.92rem;
+    color: #c4b5fd;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 14px;
+  }
+  .tab-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: #111827;
+    border: 1px solid #374151;
+    color: #9ca3af;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .tab-btn.active {
+    background: #1a1040;
+    border-color: #a78bfa;
+    color: #c4b5fd;
+  }
+  .mode { display: none; }
+  .mode.active { display: block; }
+
+  .layout {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .orbit-canvas-wrap {
+    flex: 1 1 320px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 12px;
+  }
+  canvas.viz {
+    width: 100%;
+    height: 260px;
+    background: #040811;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+    display: block;
+  }
+  .control-panel {
+    flex: 1 1 260px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+  }
+  .control-panel h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .slider-row label {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    width: 70px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; accent-color: #a78bfa; }
+  .slider-val {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #c4b5fd;
+    min-width: 84px;
+    text-align: right;
+  }
+  .jump-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .jump-btn {
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: #9ca3af;
+    font-size: 0.68rem;
+    padding: 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .jump-btn:hover { border-color: #a78bfa; color: #c4b5fd; }
+
+  .big-numbers { display: flex; gap: 10px; flex-wrap: wrap; }
+  .big-num-card {
+    flex: 1 1 110px;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .big-num-label { font-size: 0.66rem; color: #a78bfa; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+  .big-num-val { font-size: 1.35rem; font-weight: 800; color: #c4b5fd; line-height: 1.1; }
+  .big-num-unit { font-size: 0.7rem; color: #8b5cf6; }
+
+  /* Mode 2 */
+  .geo-panels { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .geo-panel {
+    flex: 1 1 280px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 12px;
+  }
+  .geo-panel h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .status-banner {
+    text-align: center;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .status-title { font-size: 1.15rem; font-weight: 800; color: #c4b5fd; letter-spacing: 0.03em; }
+  .status-sub { font-size: 0.78rem; color: #a78bfa; margin-top: 4px; }
+
+  .legend-row { display: flex; gap: 14px; justify-content: center; margin-top: 8px; font-size: 0.72rem; }
+  .legend-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .dot-geo { background: #38bdf8; }
+  .dot-inc { background: #fb923c; }
+
+  .aha-box {
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.85rem;
+    color: #ddd6fe;
+    line-height: 1.5;
+  }
+  .aha-label {
+    color: #a78bfa;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+<h1>Orbital &amp; Kepler Visualizer</h1>
+<p class="subtitle">How orbital radius controls speed and period — and why "geostationary" and "geosynchronous" aren't the same thing</p>
+<div class="equation">v = &radic;(GM/r) &nbsp;&nbsp;|&nbsp;&nbsp; T = 2&pi;&radic;(r&sup3;/GM)</div>
+
+<div class="tab-row">
+  <button class="tab-btn active" id="tab-explorer" onclick="setMode('explorer')">Orbit Explorer</button>
+  <button class="tab-btn" id="tab-geo" onclick="setMode('geo')">Geostationary vs. Inclined</button>
+</div>
+
+<!-- ================= MODE 1: ORBIT EXPLORER ================= -->
+<div class="mode active" id="mode-explorer">
+  <div class="layout">
+    <div class="orbit-canvas-wrap">
+      <canvas class="viz" id="canvas-orbit"></canvas>
+    </div>
+    <div class="control-panel">
+      <h2>Orbital Radius</h2>
+      <div class="slider-row">
+        <label>Radius</label>
+        <input type="range" id="r-slider" min="0" max="1000" step="1" value="0" oninput="onRadiusInput()">
+        <span class="slider-val" id="r-val">6,771 km</span>
+      </div>
+      <div class="jump-row">
+        <button class="jump-btn" onclick="jumpTo(6771)">ISS (~400 km alt.)</button>
+        <button class="jump-btn" onclick="jumpTo(26560)">GPS satellite</button>
+        <button class="jump-btn" onclick="jumpTo(0)">Geostationary</button>
+      </div>
+      <div class="big-numbers">
+        <div class="big-num-card">
+          <div class="big-num-label">Orbital Speed</div>
+          <div class="big-num-val" id="v-val">7.66</div>
+          <div class="big-num-unit">km/s</div>
+        </div>
+        <div class="big-num-card">
+          <div class="big-num-label">Orbital Period</div>
+          <div class="big-num-val" id="t-val" style="font-size:1.1rem;">92.7 min</div>
+        </div>
+        <div class="big-num-card">
+          <div class="big-num-label">Altitude</div>
+          <div class="big-num-val" id="alt-val" style="font-size:1.1rem;">400 km</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="aha-box">
+    <div class="aha-label">What to Notice</div>
+    Drag the radius slider outward and watch both numbers move together: a bigger orbit means a <b>slower</b> speed and a <b>longer</b> period. Gravity is weaker out there, so less speed is needed to stay in a circular orbit — but the satellite also has much farther to travel, so the trip around takes far longer.
+  </div>
+</div>
+
+<!-- ================= MODE 2: GEOSTATIONARY VS INCLINED ================= -->
+<div class="mode" id="mode-geo">
+  <div class="status-banner">
+    <div class="status-title" id="status-title">GEOSTATIONARY-STYLE ORBIT</div>
+    <div class="status-sub" id="status-sub">Circular + equatorial + Earth's rotation period → appears fixed above one spot on Earth</div>
+  </div>
+
+  <div class="control-panel" style="margin-bottom:14px;">
+    <h2>Orbital Inclination (tilt from the equator)</h2>
+    <div class="slider-row">
+      <label>Tilt</label>
+      <input type="range" id="incl-slider" min="0" max="60" step="1" value="30" oninput="onInclInput()">
+      <span class="slider-val" id="incl-val">30&deg;</span>
+    </div>
+    <div class="big-numbers">
+      <div class="big-num-card">
+        <div class="big-num-label">Period (both orbits)</div>
+        <div class="big-num-val" id="geo-t-val" style="font-size:1.05rem;">23h 56m</div>
+      </div>
+      <div class="big-num-card">
+        <div class="big-num-label">Orbital Radius</div>
+        <div class="big-num-val" id="geo-r-val" style="font-size:1.05rem;">42,164 km</div>
+      </div>
+      <div class="big-num-card">
+        <div class="big-num-label">Ground Track Shape</div>
+        <div class="big-num-val" id="geo-shape-val" style="font-size:1.05rem;">Figure-8 loop</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="geo-panels">
+    <div class="geo-panel">
+      <h2>Orbital Plane (schematic side view)</h2>
+      <canvas class="viz" id="canvas-planes"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot dot-geo"></span>Equatorial (geostationary)</span>
+        <span><span class="legend-dot dot-inc"></span>Inclined (geosynchronous)</span>
+      </div>
+    </div>
+    <div class="geo-panel">
+      <h2>Ground Track — View From a Fixed Point on Earth</h2>
+      <canvas class="viz" id="canvas-track"></canvas>
+      <div class="legend-row">
+        <span><span class="legend-dot dot-geo"></span>Geostationary point</span>
+        <span><span class="legend-dot dot-inc"></span>Inclined path</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="aha-box">
+    <div class="aha-label">Geostationary Is a Special Case, Not a Synonym</div>
+    Both orbits share the exact same period — Earth's rotation period — which is what makes them both "geosynchronous." <b>Geostationary</b> is the extra-strict special case: circular, sitting exactly over the equator, so it stays parked above one fixed spot forever. Tilt that same orbit even slightly and it's still geosynchronous — same period — but the ground track traces a repeating figure-8 loop in the sky instead of holding still. Set the tilt slider to 0&deg; to see the loop collapse into that one fixed point.
+  </div>
+</div>
+
+<script>
+  // ---------------- Shared physics constants ----------------
+  const GM = 3.986004418e14;      // m^3/s^2, Earth
+  const Re = 6371;                // km, Earth radius
+  const T_SIDEREAL = 86164.0905;  // s, Earth's rotation period
+
+  function fmtTime(seconds) {
+    if (seconds < 3600) {
+      const m = Math.floor(seconds / 60);
+      const s = Math.round(seconds % 60);
+      return `${m} min ${s}s`;
+    }
+    const h = Math.floor(seconds / 3600);
+    const m = Math.round((seconds % 3600) / 60);
+    return `${h}h ${m}m`;
+  }
+
+  function sizeCanvas(c, h) {
+    const w = c.offsetWidth;
+    c.width = w;
+    c.height = h;
+    return { w, h };
+  }
+
+  // =========================================================
+  // MODE SWITCH
+  // =========================================================
+  function setMode(mode) {
+    document.getElementById('mode-explorer').classList.toggle('active', mode === 'explorer');
+    document.getElementById('mode-geo').classList.toggle('active', mode === 'geo');
+    document.getElementById('tab-explorer').classList.toggle('active', mode === 'explorer');
+    document.getElementById('tab-geo').classList.toggle('active', mode === 'geo');
+    // resize canvases now that they're visible
+    if (mode === 'explorer') { dimOrbit = sizeCanvas(canvasOrbit, 260); }
+    else {
+      dimPlanes = sizeCanvas(canvasPlanes, 260);
+      dimTrack = sizeCanvas(canvasTrack, 260);
+    }
+  }
+
+  // =========================================================
+  // MODE 1: ORBIT EXPLORER
+  // =========================================================
+  const R_MIN = 6571, R_MAX = 100000; // km
+  const canvasOrbit = document.getElementById('canvas-orbit');
+  let dimOrbit = sizeCanvas(canvasOrbit, 260);
+  let orbitAngle = 0;
+  let currentR = 6771;
+
+  function sliderToR(v) {
+    return R_MIN * Math.pow(R_MAX / R_MIN, v / 1000);
+  }
+  function rToSlider(r) {
+    return 1000 * Math.log(r / R_MIN) / Math.log(R_MAX / R_MIN);
+  }
+
+  function jumpTo(rKm) {
+    let r = rKm;
+    if (rKm === 0) r = geoRadiusKm();
+    document.getElementById('r-slider').value = rToSlider(r);
+    onRadiusInput();
+  }
+
+  function geoRadiusKm() {
+    const r_m = Math.cbrt(GM * T_SIDEREAL * T_SIDEREAL / (4 * Math.PI * Math.PI));
+    return r_m / 1000;
+  }
+
+  function onRadiusInput() {
+    const sliderV = parseFloat(document.getElementById('r-slider').value);
+    currentR = sliderToR(sliderV);
+    const r_m = currentR * 1000;
+    const v = Math.sqrt(GM / r_m) / 1000; // km/s
+    const T = 2 * Math.PI * Math.sqrt(Math.pow(r_m, 3) / GM); // seconds
+    const alt = currentR - Re;
+
+    document.getElementById('r-val').textContent = Math.round(currentR).toLocaleString() + ' km';
+    document.getElementById('v-val').textContent = v.toFixed(2);
+    document.getElementById('t-val').textContent = fmtTime(T);
+    document.getElementById('alt-val').textContent = Math.round(alt).toLocaleString() + ' km';
+  }
+
+  function drawOrbitExplorer() {
+    const { w, h } = dimOrbit;
+    const ctx = canvasOrbit.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+
+    // stars
+    for (let i = 0; i < 35; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${0.08 + (i % 5) * 0.05})`;
+      ctx.beginPath();
+      ctx.arc((i * 97.3) % w, (i * 61.7) % h, 0.7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const cx = w / 2, cy = h / 2;
+    const frac = Math.sqrt((currentR - R_MIN) / (R_MAX - R_MIN));
+    const maxPixelR = Math.min(w, h) / 2 - 16;
+    const pixelR = 26 + frac * (maxPixelR - 26);
+
+    // orbit path
+    ctx.strokeStyle = 'rgba(167,139,250,0.35)';
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, pixelR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Earth
+    const g = ctx.createRadialGradient(cx - 5, cy - 5, 1, cx, cy, 15);
+    g.addColorStop(0, '#7dd3fc');
+    g.addColorStop(0.6, '#0ea5e9');
+    g.addColorStop(1, '#15803d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, 15, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // satellite
+    const r_m = currentR * 1000;
+    const omega = Math.sqrt(GM / Math.pow(r_m, 3)); // rad/s
+    const simSpeed = 2800;
+    orbitAngle += omega * simSpeed * (1 / 60);
+    const sx = cx + pixelR * Math.cos(orbitAngle);
+    const sy = cy + pixelR * Math.sin(orbitAngle);
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#c4b5fd';
+    ctx.shadowColor = '#a78bfa';
+    ctx.shadowBlur = 8;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('distance compressed for visibility — relative speeds are physically accurate', w / 2, h - 6);
+  }
+
+  // =========================================================
+  // MODE 2: GEOSTATIONARY VS INCLINED
+  // =========================================================
+  const canvasPlanes = document.getElementById('canvas-planes');
+  const canvasTrack = document.getElementById('canvas-track');
+  let dimPlanes = sizeCanvas(canvasPlanes, 260);
+  let dimTrack = sizeCanvas(canvasTrack, 260);
+  let geoAngle = 0;
+  const trackTrail = [];
+  const TRAIL_MAX = 220;
+
+  function onInclInput() {
+    const incl = parseFloat(document.getElementById('incl-slider').value);
+    document.getElementById('incl-val').textContent = incl + '°';
+    const isFlat = incl < 0.5;
+    document.getElementById('status-title').textContent = isFlat
+      ? 'GEOSTATIONARY ORBIT'
+      : 'GEOSYNCHRONOUS (INCLINED) ORBIT';
+    document.getElementById('status-sub').textContent = isFlat
+      ? 'Circular + equatorial + Earth\'s rotation period → appears fixed above one spot on Earth'
+      : 'Same period as Earth\'s rotation, but tilted off the equator → traces a repeating loop instead of holding still';
+    document.getElementById('geo-shape-val').textContent = isFlat ? 'Fixed point' : 'Figure-8 loop';
+    trackTrail.length = 0;
+  }
+
+  function drawOrbitalPlanes() {
+    const { w, h } = dimPlanes;
+    const ctx = canvasPlanes.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    const R = Math.min(w, h) / 2 - 20;
+    const incl = parseFloat(document.getElementById('incl-slider').value);
+    const inclRad = incl * Math.PI / 180;
+
+    const squashEq = 0.34;
+    const squashIncl = Math.min(0.96, squashEq + (incl / 60) * 0.6);
+
+    // Earth
+    const g = ctx.createRadialGradient(cx - 4, cy - 4, 1, cx, cy, 13);
+    g.addColorStop(0, '#7dd3fc');
+    g.addColorStop(0.6, '#0ea5e9');
+    g.addColorStop(1, '#15803d');
+    ctx.beginPath();
+    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // equatorial (geostationary reference) ellipse
+    ctx.strokeStyle = 'rgba(56,189,248,0.6)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, R, R * squashEq, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // inclined ellipse
+    ctx.strokeStyle = 'rgba(251,146,60,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, R, R * squashIncl, incl * 0.006, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    geoAngle += 0.012;
+
+    // geostationary satellite (moves along equatorial ellipse)
+    const gx = cx + R * Math.cos(geoAngle);
+    const gy = cy + R * squashEq * Math.sin(geoAngle);
+    ctx.beginPath();
+    ctx.arc(gx, gy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+
+    // inclined satellite (same angular position -> same period)
+    const ix0 = R * Math.cos(geoAngle);
+    const iy0 = R * squashIncl * Math.sin(geoAngle);
+    const rot = incl * 0.006;
+    const ix = cx + ix0 * Math.cos(rot) - iy0 * Math.sin(rot);
+    const iy = cy + ix0 * Math.sin(rot) + iy0 * Math.cos(rot);
+    ctx.beginPath();
+    ctx.arc(ix, iy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fb923c';
+    ctx.fill();
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('schematic — both orbits share the same radius & period', w / 2, h - 6);
+  }
+
+  function drawGroundTrack() {
+    const { w, h } = dimTrack;
+    const ctx = canvasTrack.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2;
+    const incl = parseFloat(document.getElementById('incl-slider').value);
+
+    // grid: fixed longitude / equator crosshair
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(cx, 10); ctx.lineTo(cx, h - 10);
+    ctx.moveTo(10, cy); ctx.lineTo(w - 10, cy);
+    ctx.stroke();
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('fixed longitude', cx, 20);
+    ctx.save();
+    ctx.translate(14, cy);
+    ctx.rotate(-Math.PI / 2);
+    ctx.fillText('latitude', 0, 0);
+    ctx.restore();
+
+    // amplitude scaling
+    const maxAmpY = Math.min(h / 2 - 24, 90);
+    const ampY = (incl / 60) * maxAmpY;
+    const ampX = ampY * 0.42;
+
+    const theta = geoAngle; // reuse same angle so both panels stay in sync
+    const px = cx + ampX * Math.sin(2 * theta);
+    const py = cy - ampY * Math.sin(theta);
+
+    trackTrail.push({ x: px, y: py });
+    if (trackTrail.length > TRAIL_MAX) trackTrail.shift();
+
+    // trail
+    for (let i = 0; i < trackTrail.length; i++) {
+      const alpha = (i / trackTrail.length) * 0.7;
+      ctx.beginPath();
+      ctx.arc(trackTrail[i].x, trackTrail[i].y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(251,146,60,${alpha})`;
+      ctx.fill();
+    }
+
+    // geostationary reference point (always fixed at center)
+    ctx.beginPath();
+    ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#38bdf8';
+    ctx.fill();
+
+    // current inclined position
+    ctx.beginPath();
+    ctx.arc(px, py, 5, 0, Math.PI * 2);
+    ctx.fillStyle = '#fb923c';
+    ctx.shadowColor = '#fb923c';
+    ctx.shadowBlur = 6;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  // =========================================================
+  // MAIN LOOP
+  // =========================================================
+  function frame() {
+    if (document.getElementById('mode-explorer').classList.contains('active')) {
+      drawOrbitExplorer();
+    } else {
+      drawOrbitalPlanes();
+      drawGroundTrack();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  // ---------------- init ----------------
+  document.getElementById('r-slider').value = rToSlider(6771);
+  onRadiusInput();
+  document.getElementById('geo-t-val').textContent = fmtTime(T_SIDEREAL);
+  document.getElementById('geo-r-val').textContent = Math.round(geoRadiusKm()).toLocaleString() + ' km';
+  onInclInput();
+
+  window.addEventListener('resize', () => {
+    dimOrbit = sizeCanvas(canvasOrbit, 260);
+    dimPlanes = sizeCanvas(canvasPlanes, 260);
+    dimTrack = sizeCanvas(canvasTrack, 260);
+  });
+
+  frame();
+</script>
+</body>
+</html>

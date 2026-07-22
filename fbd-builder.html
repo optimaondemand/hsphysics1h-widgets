@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free-Body Diagram Builder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .tabs button {
+    padding: 8px 14px;
+    font-size: 0.78rem;
+    border-radius: 20px;
+    border: 1px solid #374151;
+    background: #111827;
+    color: #9ca3af;
+    cursor: pointer;
+  }
+  .tabs button.active {
+    border-color: #a78bfa;
+    color: #e9d5ff;
+    background: #1a1040;
+  }
+
+  .scene-wrap {
+    background: #040811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    touch-action: none;
+  }
+  svg { display: block; width: 100%; height: auto; }
+  .hint {
+    text-align: center;
+    font-size: 0.7rem;
+    color: #475569;
+    margin-bottom: 12px;
+  }
+
+  .toolbox {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 12px;
+  }
+  .force-btn {
+    flex: 1 1 100px;
+    max-width: 140px;
+    padding: 9px 6px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 8px;
+    border: 2px solid #374151;
+    background: #111827;
+    color: #9ca3af;
+    cursor: pointer;
+    text-align: center;
+  }
+  .force-btn .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+  .force-btn.on { color: #0b1220; }
+
+  .action-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .action-row button {
+    padding: 9px 16px;
+    font-size: 0.8rem;
+    border-radius: 8px;
+    border: 1px solid #4c3190;
+    background: #1a1040;
+    color: #c4b5fd;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .action-row button:hover { background: #2c1a63; }
+  .action-row button.secondary { border-color: #374151; background: #111827; color: #9ca3af; }
+
+  .feedback {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .feedback .banner {
+    font-size: 0.9rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    margin-bottom: 10px;
+  }
+  .banner.good { background: #052e1c; color: #4ade80; border: 1px solid #16653a; }
+  .banner.bad { background: #2e0505; color: #f87171; border: 1px solid #7f1d1d; }
+  .banner.neutral { background: #0b1220; color: #64748b; border: 1px solid #1f2937; }
+  .fb-list { list-style: none; font-size: 0.8rem; }
+  .fb-list li { padding: 4px 0; display: flex; gap: 8px; align-items: flex-start; }
+  .fb-icon { flex-shrink: 0; width: 18px; }
+  .fb-ok { color: #4ade80; }
+  .fb-warn { color: #fbbf24; }
+  .fb-bad { color: #f87171; }
+</style>
+</head>
+<body>
+
+<h1>Free-Body Diagram Builder</h1>
+<p class="subtitle">Add force arrows, drag each tip to set direction &amp; length, then check your diagram</p>
+
+<div class="tabs">
+  <button id="tab-floor" onclick="switchScenario('floor')">Box Pushed on Floor</button>
+  <button id="tab-incline" onclick="switchScenario('incline')">Box on a Ramp</button>
+  <button id="tab-hanging" onclick="switchScenario('hanging')">Box Hanging from Rope</button>
+</div>
+
+<div class="scene-wrap">
+  <svg id="scene" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+    <defs id="marker-defs"></defs>
+    <g id="bg-layer"></g>
+    <g id="answer-layer"></g>
+    <g id="arrow-layer"></g>
+  </svg>
+</div>
+<p class="hint">Drag the small circle at the tip of each arrow to aim it and change its length.</p>
+
+<div class="toolbox" id="toolbox"></div>
+
+<div class="action-row">
+  <button onclick="checkDiagram()">Check My Diagram</button>
+  <button class="secondary" onclick="toggleAnswer()" id="reveal-btn">Show Correct Answer</button>
+</div>
+
+<div class="feedback">
+  <div class="banner neutral" id="banner">Place your forces, then hit Check My Diagram.</div>
+  <ul class="fb-list" id="fb-list"></ul>
+</div>
+
+<script>
+  const FORCE_META = {
+    Weight:   { label: 'Weight',        short: 'W',   color: '#f87171' },
+    Normal:   { label: 'Normal',        short: 'N',   color: '#38bdf8' },
+    Applied:  { label: 'Applied Force', short: 'F', color: '#facc15' },
+    Friction: { label: 'Friction',      short: 'f',   color: '#fb923c' },
+    Tension:  { label: 'Tension',       short: 'T',   color: '#34d399' }
+  };
+  const FORCE_ORDER = ['Weight', 'Normal', 'Applied', 'Friction', 'Tension'];
+
+  const SCENARIOS = {
+    floor: {
+      name: 'Box Pushed on a Level Floor',
+      forces: {
+        Weight:   { required: true,  angle: 270, tol: 20, anchor: {x:200, y:150} },
+        Normal:   { required: true,  angle: 90,  tol: 20, anchor: {x:185, y:182} },
+        Applied:  { required: true,  angle: 0,   tol: 35, anchor: {x:170, y:150} },
+        Friction: { required: true,  angle: 180, tol: 35, anchor: {x:215, y:182} },
+        Tension:  { required: false, angle: null, tol: 0, anchor: {x:200, y:120} }
+      },
+      preload: { Weight: {angle:270, length:50}, Normal: {angle:90, length:45} },
+      drawBg(g) {
+        g.appendChild(svgEl('line', {x1:40,y1:180,x2:360,y2:180,stroke:'#334155','stroke-width':3}));
+        g.appendChild(svgEl('rect', {x:170,y:120,width:60,height:60,rx:4,fill:'#1e293b',stroke:'#475569','stroke-width':2}));
+        g.appendChild(svgEl('text', {x:200,y:155,fill:'#64748b','font-size':11,'text-anchor':'middle'}, 'box'));
+        g.appendChild(svgEl('text', {x:200,y:200,fill:'#334155','font-size':10,'text-anchor':'middle'}, 'floor'));
+      }
+    },
+    incline: {
+      name: 'Box on a Ramp (sliding down)',
+      forces: {
+        Weight:   { required: true,  angle: 270, tol: 20, anchor: {x:230, y:143} },
+        Normal:   { required: true,  angle: 120, tol: 25, anchor: {x:218, y:158} },
+        Friction: { required: true,  angle: 30,  tol: 30, anchor: {x:242, y:158} },
+        Applied:  { required: false, angle: null, tol: 0, anchor: {x:205, y:143} },
+        Tension:  { required: false, angle: null, tol: 0, anchor: {x:230, y:118} }
+      },
+      preload: { Weight: {angle:270, length:50} },
+      drawBg(g) {
+        g.appendChild(svgEl('polygon', {points:'60,260 340,260 340,90', fill:'#1e293b', stroke:'#475569','stroke-width':2}));
+        g.appendChild(svgEl('rect', {x:205,y:118,width:50,height:50, transform:'rotate(-31 230 143)', fill:'#111827', stroke:'#64748b','stroke-width':2}));
+        g.appendChild(svgEl('text', {x:230,y:146,fill:'#94a3b8','font-size':10,'text-anchor':'middle', transform:'rotate(-31 230 143)'}, 'box'));
+      }
+    },
+    hanging: {
+      name: 'Box Hanging from a Rope',
+      forces: {
+        Weight:   { required: true,  angle: 270, tol: 20, anchor: {x:200, y:140} },
+        Tension:  { required: true,  angle: 90,  tol: 20, anchor: {x:200, y:112} },
+        Normal:   { required: false, angle: null, tol: 0, anchor: {x:200, y:168} },
+        Applied:  { required: false, angle: null, tol: 0, anchor: {x:175, y:140} },
+        Friction: { required: false, angle: null, tol: 0, anchor: {x:200, y:172} }
+      },
+      preload: { Weight: {angle:270, length:45} },
+      drawBg(g) {
+        g.appendChild(svgEl('line', {x1:120,y1:60,x2:280,y2:60,stroke:'#334155','stroke-width':6}));
+        for (let x = 120; x <= 280; x += 16) {
+          g.appendChild(svgEl('line', {x1:x,y1:60,x2:x-8,y2:74,stroke:'#334155','stroke-width':2}));
+        }
+        g.appendChild(svgEl('line', {x1:200,y1:60,x2:200,y2:115,stroke:'#92400e','stroke-width':3}));
+        g.appendChild(svgEl('rect', {x:175,y:115,width:50,height:50,rx:4,fill:'#1e293b',stroke:'#475569','stroke-width':2}));
+        g.appendChild(svgEl('text', {x:200,y:144,fill:'#64748b','font-size':11,'text-anchor':'middle'}, 'box'));
+      }
+    }
+  };
+
+  let current = 'floor';
+  Object.keys(SCENARIOS).forEach(k => {
+    SCENARIOS[k].state = JSON.parse(JSON.stringify(SCENARIOS[k].preload));
+  });
+  let showAnswer = false;
+  let dragging = null; // { name }
+
+  const svg = document.getElementById('scene');
+  const bgLayer = document.getElementById('bg-layer');
+  const arrowLayer = document.getElementById('arrow-layer');
+  const answerLayer = document.getElementById('answer-layer');
+  const defs = document.getElementById('marker-defs');
+
+  function svgEl(tag, attrs, text) {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function physToDelta(angleDeg, length) {
+    const r = angleDeg * Math.PI / 180;
+    return { dx: length * Math.cos(r), dy: -length * Math.sin(r) };
+  }
+
+  function angDiff(a, b) {
+    let d = Math.abs(a - b) % 360;
+    if (d > 180) d = 360 - d;
+    return d;
+  }
+
+  // build arrow markers once, one per force color + a gray "answer" marker
+  function buildMarkers() {
+    defs.innerHTML = '';
+    Object.keys(FORCE_META).forEach(name => {
+      const marker = svgEl('marker', {id:'arrow-'+name, markerWidth:10, markerHeight:10, refX:8, refY:5, orient:'auto-start-reverse'});
+      marker.appendChild(svgEl('path', {d:'M0,0 L10,5 L0,10 z', fill: FORCE_META[name].color}));
+      defs.appendChild(marker);
+    });
+    const am = svgEl('marker', {id:'arrow-answer', markerWidth:10, markerHeight:10, refX:8, refY:5, orient:'auto-start-reverse'});
+    am.appendChild(svgEl('path', {d:'M0,0 L10,5 L0,10 z', fill:'#cbd5e1'}));
+    defs.appendChild(am);
+  }
+
+  function buildToolbox() {
+    const box = document.getElementById('toolbox');
+    box.innerHTML = '';
+    FORCE_ORDER.forEach(name => {
+      const meta = FORCE_META[name];
+      const btn = document.createElement('button');
+      btn.className = 'force-btn';
+      btn.id = 'btn-' + name;
+      btn.innerHTML = '<span class="dot" style="background:'+meta.color+'"></span>' + meta.label;
+      btn.onclick = () => toggleForce(name);
+      box.appendChild(btn);
+    });
+    refreshToolboxState();
+  }
+
+  function refreshToolboxState() {
+    const state = SCENARIOS[current].state;
+    FORCE_ORDER.forEach(name => {
+      const btn = document.getElementById('btn-' + name);
+      const on = !!state[name];
+      btn.classList.toggle('on', on);
+      btn.style.background = on ? FORCE_META[name].color : '#111827';
+      btn.style.borderColor = FORCE_META[name].color;
+    });
+  }
+
+  function toggleForce(name) {
+    const state = SCENARIOS[current].state;
+    if (state[name]) {
+      delete state[name];
+    } else {
+      state[name] = { angle: 90, length: 45 };
+    }
+    refreshToolboxState();
+    render();
+  }
+
+  function switchScenario(key) {
+    current = key;
+    showAnswer = false;
+    document.getElementById('reveal-btn').textContent = 'Show Correct Answer';
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + key).classList.add('active');
+    document.getElementById('banner').className = 'banner neutral';
+    document.getElementById('banner').textContent = 'Place your forces, then hit Check My Diagram.';
+    document.getElementById('fb-list').innerHTML = '';
+    refreshToolboxState();
+    render();
+  }
+
+  function render() {
+    bgLayer.innerHTML = '';
+    arrowLayer.innerHTML = '';
+    answerLayer.innerHTML = '';
+    const sc = SCENARIOS[current];
+    sc.drawBg(bgLayer);
+
+    if (showAnswer) {
+      Object.entries(sc.forces).forEach(([name, cfg]) => {
+        if (!cfg.required) return;
+        const { dx, dy } = physToDelta(cfg.angle, 55);
+        const a = cfg.anchor;
+        const line = svgEl('line', {
+          x1:a.x, y1:a.y, x2:a.x+dx, y2:a.y+dy,
+          stroke:'#cbd5e1', 'stroke-width':2.5, 'stroke-dasharray':'5,4',
+          'marker-end':'url(#arrow-answer)', opacity:0.8
+        });
+        answerLayer.appendChild(line);
+        answerLayer.appendChild(svgEl('text', {x:a.x+dx, y:a.y+dy-8, fill:'#cbd5e1','font-size':9,'text-anchor':'middle'}, FORCE_META[name].short + '?'));
+      });
+    }
+
+    Object.entries(sc.state).forEach(([name, v]) => {
+      const cfg = sc.forces[name];
+      const meta = FORCE_META[name];
+      const a = cfg.anchor;
+      const { dx, dy } = physToDelta(v.angle, v.length);
+      const tipX = a.x + dx, tipY = a.y + dy;
+      const line = svgEl('line', {
+        x1:a.x, y1:a.y, x2:tipX, y2:tipY,
+        stroke: meta.color, 'stroke-width':3.5,
+        'marker-end':'url(#arrow-' + name + ')'
+      });
+      arrowLayer.appendChild(line);
+      arrowLayer.appendChild(svgEl('text', {
+        x: a.x + dx*0.5 + 10, y: a.y + dy*0.5 - 6, fill: meta.color, 'font-size':11, 'font-weight':700
+      }, meta.short));
+      const handle = svgEl('circle', {
+        cx:tipX, cy:tipY, r:8, fill: meta.color, stroke:'#080c1a', 'stroke-width':2,
+        class:'handle', 'data-force':name
+      });
+      handle.style.cursor = 'grab';
+      arrowLayer.appendChild(handle);
+    });
+  }
+
+  // dragging
+  function svgPoint(evt) {
+    const pt = svg.createSVGPoint();
+    pt.x = evt.clientX; pt.y = evt.clientY;
+    return pt.matrixTransform(svg.getScreenCTM().inverse());
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (!e.target.classList.contains('handle')) return;
+    dragging = e.target.getAttribute('data-force');
+    svg.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+
+  svg.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const cfg = SCENARIOS[current].forces[dragging];
+    const p = svgPoint(e);
+    const dx = p.x - cfg.anchor.x;
+    const dy = cfg.anchor.y - p.y; // flip to physics convention (up = positive)
+    let len = Math.hypot(dx, dy);
+    len = Math.max(15, Math.min(95, len));
+    let angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+    SCENARIOS[current].state[dragging] = { angle, length: len };
+    render();
+  });
+
+  function endDrag(e) {
+    if (dragging) {
+      try { svg.releasePointerCapture(e.pointerId); } catch(err) {}
+    }
+    dragging = null;
+  }
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', endDrag);
+
+  function toggleAnswer() {
+    showAnswer = !showAnswer;
+    document.getElementById('reveal-btn').textContent = showAnswer ? 'Hide Correct Answer' : 'Show Correct Answer';
+    render();
+  }
+
+  function checkDiagram() {
+    const sc = SCENARIOS[current];
+    const list = document.getElementById('fb-list');
+    list.innerHTML = '';
+    let requiredTotal = 0, requiredCorrect = 0, hasExtra = false;
+
+    FORCE_ORDER.forEach(name => {
+      const cfg = sc.forces[name];
+      const present = !!sc.state[name];
+      const meta = FORCE_META[name];
+      const li = document.createElement('li');
+
+      if (cfg.required) {
+        requiredTotal++;
+        if (!present) {
+          li.innerHTML = '<span class="fb-icon fb-bad">&#10007;</span><span><strong>' + meta.label + '</strong> is missing — this scenario needs it.</span>';
+        } else {
+          const diff = angDiff(sc.state[name].angle, cfg.angle);
+          if (diff <= cfg.tol) {
+            requiredCorrect++;
+            li.innerHTML = '<span class="fb-icon fb-ok">&#10003;</span><span><strong>' + meta.label + '</strong> — present and pointing the right way.</span>';
+          } else {
+            li.innerHTML = '<span class="fb-icon fb-warn">&#9888;</span><span><strong>' + meta.label + '</strong> is present but pointing the wrong way — try dragging its tip to a different angle.</span>';
+          }
+        }
+      } else if (present) {
+        hasExtra = true;
+        li.innerHTML = '<span class="fb-icon fb-bad">&#10007;</span><span><strong>' + meta.label + '</strong> shouldn\'t appear in this scenario — remove it.</span>';
+      }
+      if (cfg.required || present) list.appendChild(li);
+    });
+
+    const banner = document.getElementById('banner');
+    if (requiredCorrect === requiredTotal && !hasExtra) {
+      banner.className = 'banner good';
+      banner.textContent = 'Diagram complete and correct! All ' + requiredTotal + ' forces present with the right directions.';
+    } else {
+      banner.className = 'banner bad';
+      banner.textContent = requiredCorrect + ' of ' + requiredTotal + ' required forces correct so far' + (hasExtra ? ' — plus an extra force that doesn\'t belong.' : '.');
+    }
+  }
+
+  buildMarkers();
+  buildToolbox();
+  document.getElementById('tab-floor').classList.add('active');
+  render();
+  window.addEventListener('resize', () => {});
+</script>
+</body>
+</html>

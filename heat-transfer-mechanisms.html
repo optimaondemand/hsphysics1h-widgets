@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Heat Transfer Mechanisms — Conduction, Convection, Radiation</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+  .control-bar {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+  }
+  .heat-btn {
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    color: #c4b5fd;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 10px 18px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.25s, border-color 0.25s, color 0.25s;
+    white-space: nowrap;
+  }
+  .heat-btn.on {
+    background: #7c2d12;
+    border-color: #ea580c;
+    color: #fed7aa;
+  }
+  .heat-status {
+    font-size: 0.78rem;
+    color: #9ca3af;
+    text-align: center;
+  }
+  .panels {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .mech-panel {
+    flex: 1 1 260px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 12px;
+  }
+  .mech-panel h2 {
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+  .mech-panel[data-mech="conduction"] h2 { color: #f87171; }
+  .mech-panel[data-mech="convection"] h2 { color: #38bdf8; }
+  .mech-panel[data-mech="radiation"] h2 { color: #fbbf24; }
+  .mech-canvas {
+    width: 100%;
+    height: 130px;
+    background: #040811;
+    border-radius: 8px;
+    border: 1px solid #1e293b;
+    display: block;
+    margin-bottom: 8px;
+  }
+  .badge-row { margin-bottom: 8px; }
+  .badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 12px;
+    margin-right: 5px;
+    margin-bottom: 5px;
+  }
+  .badge.medium-yes { background: #3b1a1a; color: #fca5a5; }
+  .badge.medium-no { background: #1f2937; color: #6b7280; }
+  .badge.move-yes { background: #14532d; color: #86efac; }
+  .badge.move-no { background: #1f2937; color: #6b7280; }
+  .mech-note {
+    font-size: 0.74rem;
+    color: #9ca3af;
+    line-height: 1.4;
+  }
+  .summary-section {
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+  .summary-section h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  table.summary-table {
+    width: 100%;
+    min-width: 480px;
+    border-collapse: collapse;
+    font-size: 0.76rem;
+  }
+  table.summary-table th {
+    text-align: left;
+    color: #9ca3af;
+    font-weight: 500;
+    padding: 5px 6px;
+    border-bottom: 1px solid #374151;
+  }
+  table.summary-table td {
+    padding: 6px 6px;
+    color: #e2e8f0;
+    border-bottom: 1px solid #1f2937;
+  }
+  table.summary-table td.yes { color: #86efac; font-weight: 600; }
+  table.summary-table td.no { color: #6b7280; }
+  .aha-box {
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.85rem;
+    color: #ddd6fe;
+    line-height: 1.5;
+  }
+  .aha-label {
+    color: #a78bfa;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+</style>
+</head>
+<body>
+<h1>Heat Transfer Mechanisms</h1>
+<p class="subtitle">Conduction &middot; Convection &middot; Radiation — three different ways energy moves from hot to cold</p>
+
+<div class="control-bar">
+  <button class="heat-btn on" id="heat-btn" onclick="toggleHeat()">&#128293; Heat Source: ON — tap to turn off</button>
+  <div class="heat-status" id="heat-status">Watch how each mechanism responds differently to the same heat source.</div>
+</div>
+
+<div class="panels">
+  <div class="mech-panel" data-mech="conduction">
+    <h2>Conduction</h2>
+    <canvas class="mech-canvas" id="canvas-conduction"></canvas>
+    <div class="badge-row">
+      <span class="badge medium-yes">Needs medium: YES</span>
+      <span class="badge move-no">Bulk material moves: NO</span>
+    </div>
+    <p class="mech-note">A solid rod, atom to atom. Heat the left end and each particle jostles its neighbor harder — energy relays down the row hand-to-hand. The particles themselves stay put.</p>
+  </div>
+  <div class="mech-panel" data-mech="convection">
+    <h2>Convection</h2>
+    <canvas class="mech-canvas" id="canvas-convection"></canvas>
+    <div class="badge-row">
+      <span class="badge medium-yes">Needs medium: YES</span>
+      <span class="badge move-yes">Bulk material moves: YES</span>
+    </div>
+    <p class="mech-note">A fluid loop. Heated fluid expands, becomes less dense, and rises; cooler, denser fluid sinks to take its place. The energy travels because the warm material itself relocates.</p>
+  </div>
+  <div class="mech-panel" data-mech="radiation">
+    <h2>Radiation</h2>
+    <canvas class="mech-canvas" id="canvas-radiation"></canvas>
+    <div class="badge-row">
+      <span class="badge medium-no">Needs medium: NO</span>
+      <span class="badge move-no">Bulk material moves: NO</span>
+    </div>
+    <p class="mech-note">Empty space between the objects — no atoms at all. Electromagnetic waves carry the energy across the gap. This is the only mechanism that works in a vacuum.</p>
+  </div>
+</div>
+
+<div class="summary-section">
+  <h2>Side-by-Side Comparison</h2>
+  <table class="summary-table">
+    <tr><th>Mechanism</th><th>Needs a medium?</th><th>Bulk material moves?</th><th>Works in vacuum?</th><th>Everyday example</th></tr>
+    <tr>
+      <td>Conduction</td><td class="yes">Yes</td><td class="no">No</td><td class="no">No</td><td>Metal spoon left in hot soup</td>
+    </tr>
+    <tr>
+      <td>Convection</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="no">No</td><td>Boiling pot of water, warm air rising in a room</td>
+    </tr>
+    <tr>
+      <td>Radiation</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td><td>Sunlight warming Earth across empty space</td>
+    </tr>
+  </table>
+</div>
+
+<div class="aha-box">
+  <div class="aha-label">The Key Distinction</div>
+  Conduction and convection both require particles to touch — one medium handing energy to the next. Radiation needs no medium whatsoever, which is why the Sun can warm the Earth across 150 million km of vacuum. And of the three, only convection actually transports matter from one place to another — conduction and radiation move energy while the material itself stays put.
+</div>
+
+<script>
+  // ---------- Shared state ----------
+  let heatOn = true;
+  const ROOM = 22;   // ambient temperature
+  const HOT = 96;    // heat-source temperature
+
+  function toggleHeat() {
+    heatOn = !heatOn;
+    const btn = document.getElementById('heat-btn');
+    const status = document.getElementById('heat-status');
+    if (heatOn) {
+      btn.classList.add('on');
+      btn.innerHTML = '&#128293; Heat Source: ON — tap to turn off';
+      status.textContent = 'Watch how each mechanism responds differently to the same heat source.';
+    } else {
+      btn.classList.remove('on');
+      btn.innerHTML = '&#10052;&#65039; Heat Source: OFF — tap to turn on';
+      status.textContent = 'Everything is cooling back toward room temperature.';
+    }
+  }
+
+  function tempColor(frac) {
+    frac = Math.max(0, Math.min(1, frac));
+    // blue (cool) -> red/orange (hot)
+    const r = Math.round(56 + frac * (250 - 56));
+    const g = Math.round(189 + frac * (90 - 189));
+    const b = Math.round(248 + frac * (60 - 248));
+    return `rgb(${r},${g},${b})`;
+  }
+
+  // ---------- Canvas setup ----------
+  const cCond = document.getElementById('canvas-conduction');
+  const cConv = document.getElementById('canvas-convection');
+  const cRad  = document.getElementById('canvas-radiation');
+
+  function sizeCanvas(c) {
+    const w = c.offsetWidth;
+    c.width = w;
+    c.height = 130;
+    return { w, h: 130 };
+  }
+  let dimCond = sizeCanvas(cCond);
+  let dimConv = sizeCanvas(cConv);
+  let dimRad  = sizeCanvas(cRad);
+  window.addEventListener('resize', () => {
+    dimCond = sizeCanvas(cCond);
+    dimConv = sizeCanvas(cConv);
+    dimRad  = sizeCanvas(cRad);
+  });
+
+  // ---------- Conduction: 1D particle chain diffusion ----------
+  const N_PARTICLES = 12;
+  let condTemps = new Array(N_PARTICLES).fill(ROOM);
+
+  function updateConduction() {
+    // left boundary driven by heat source
+    condTemps[0] += (heatOn ? HOT : ROOM) - condTemps[0] > 0
+      ? Math.min(2.2, ((heatOn ? HOT : ROOM) - condTemps[0]) * 0.12)
+      : Math.max(-2.2, ((heatOn ? HOT : ROOM) - condTemps[0]) * 0.12);
+
+    const next = condTemps.slice();
+    for (let i = 1; i < N_PARTICLES; i++) {
+      const left = condTemps[i - 1];
+      const right = condTemps[i + 1] !== undefined ? condTemps[i + 1] : condTemps[i];
+      next[i] = condTemps[i] + 0.18 * (left + right - 2 * condTemps[i]);
+      // slow ambient loss so the rod doesn't overheat indefinitely
+      next[i] -= 0.01 * (condTemps[i] - ROOM);
+    }
+    condTemps = next;
+  }
+
+  function drawConduction() {
+    const { w, h } = dimCond;
+    const ctx = cCond.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+
+    const margin = 18;
+    const rodY = h / 2;
+    const rodH = 22;
+    ctx.fillStyle = '#1f2937';
+    ctx.fillRect(margin, rodY - rodH / 2, w - margin * 2, rodH);
+
+    // flame icon at left if heat on
+    if (heatOn) {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.arc(margin - 6, rodY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const spacing = (w - margin * 2) / (N_PARTICLES - 1);
+    for (let i = 0; i < N_PARTICLES; i++) {
+      const frac = (condTemps[i] - ROOM) / (HOT - ROOM);
+      const jitter = Math.max(0, frac) * 3.2;
+      const dx = (Math.random() - 0.5) * jitter;
+      const dy = (Math.random() - 0.5) * jitter;
+      const x = margin + i * spacing + dx;
+      const y = rodY + dy;
+      ctx.beginPath();
+      ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = tempColor(frac);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.35)';
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('energy relays hand-to-hand — particles stay in place', w / 2, h - 6);
+  }
+
+  // ---------- Convection: fluid loop ----------
+  // Loop path: rises on left, across top, sinks on right, across bottom
+  const convParcels = [];
+  for (let i = 0; i < 10; i++) {
+    convParcels.push({ s: i / 10, temp: ROOM });
+  }
+
+  function loopPoint(s, w, h, margin) {
+    const left = margin + 14;
+    const right = w - margin - 14;
+    const top = margin + 6;
+    const bottom = h - margin + 2;
+    // segments: 0-0.25 rise (left,bottom->top), 0.25-0.5 across top, 0.5-0.75 sink (right,top->bottom), 0.75-1 across bottom
+    if (s < 0.25) {
+      const t = s / 0.25;
+      return { x: left, y: bottom - t * (bottom - top) };
+    } else if (s < 0.5) {
+      const t = (s - 0.25) / 0.25;
+      return { x: left + t * (right - left), y: top };
+    } else if (s < 0.75) {
+      const t = (s - 0.5) / 0.25;
+      return { x: right, y: top + t * (bottom - top) };
+    } else {
+      const t = (s - 0.75) / 0.25;
+      return { x: right - t * (right - left), y: bottom };
+    }
+  }
+
+  function updateConvection() {
+    const speed = heatOn ? 0.0035 : 0.0006;
+    for (const p of convParcels) {
+      p.s = (p.s + speed) % 1;
+      if (p.s < 0.25) { // rising side: heating
+        p.temp += (heatOn ? (HOT - p.temp) * 0.05 : (ROOM - p.temp) * 0.03);
+      } else if (p.s >= 0.5 && p.s < 0.75) { // sinking side: cooling
+        p.temp += (ROOM - p.temp) * 0.04;
+      } else {
+        p.temp += (ROOM - p.temp) * 0.005;
+      }
+    }
+  }
+
+  function drawConvection() {
+    const { w, h } = dimConv;
+    const ctx = cConv.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+
+    const margin = 20;
+    // container outline
+    ctx.strokeStyle = '#374151';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(margin + 14, margin + 6, w - (margin + 14) * 2 + 14 - 14, h - margin - 6 - (h - margin + 2));
+    ctx.strokeRect(margin + 14, margin + 6, (w - margin - 14) - (margin + 14), (h - margin + 2) - (margin + 6));
+
+    // flame at bottom-left
+    if (heatOn) {
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(margin + 14 - 8, h - margin + 2);
+      ctx.lineTo(margin + 14, h - margin + 2 - 10);
+      ctx.lineTo(margin + 14 + 8, h - margin + 2);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // snowflake label at top-right (cool sink)
+    ctx.fillStyle = '#60a5fa';
+    ctx.font = '11px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('cools', w - margin - 14, margin + 2);
+    ctx.fillStyle = '#fb923c';
+    ctx.fillText('heats', margin + 14, h - margin + 14);
+
+    for (const p of convParcels) {
+      const pt = loopPoint(p.s, w, h, margin);
+      const frac = (p.temp - ROOM) / (HOT - ROOM);
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, 5.5, 0, Math.PI * 2);
+      ctx.fillStyle = tempColor(frac);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('warm fluid rises, cool fluid sinks — matter itself carries the heat', w / 2, h - 3);
+  }
+
+  // ---------- Radiation: photon wavefronts across empty space ----------
+  const radFronts = [];
+  for (let i = 0; i < 4; i++) {
+    radFronts.push({ x: i * 0.28 });
+  }
+
+  function updateRadiation() {
+    if (!heatOn) return;
+    for (const f of radFronts) {
+      f.x += 0.012;
+      if (f.x > 1.05) f.x = -0.05;
+    }
+  }
+
+  function drawRadiation() {
+    const { w, h } = dimRad;
+    const ctx = cRad.getContext('2d');
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, w, h);
+
+    const margin = 22;
+    const cy = h / 2;
+    const hotX = margin;
+    const coolX = w - margin;
+
+    // vacuum tick marks between objects (no medium)
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    for (let x = hotX + 24; x < coolX - 24; x += 14) {
+      ctx.beginPath();
+      ctx.moveTo(x, cy - 30);
+      ctx.lineTo(x, cy - 26);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x, cy + 26);
+      ctx.lineTo(x, cy + 30);
+      ctx.stroke();
+    }
+
+    // hot object
+    const hotColor = heatOn ? '#f97316' : '#4b5563';
+    const g1 = ctx.createRadialGradient(hotX, cy, 0, hotX, cy, 16);
+    g1.addColorStop(0, heatOn ? '#fde68a' : '#6b7280');
+    g1.addColorStop(1, hotColor);
+    ctx.beginPath();
+    ctx.arc(hotX, cy, 16, 0, Math.PI * 2);
+    ctx.fillStyle = g1;
+    ctx.fill();
+
+    // cool object
+    const g2 = ctx.createRadialGradient(coolX, cy, 0, coolX, cy, 13);
+    g2.addColorStop(0, '#93c5fd');
+    g2.addColorStop(1, '#1d4ed8');
+    ctx.beginPath();
+    ctx.arc(coolX, cy, 13, 0, Math.PI * 2);
+    ctx.fillStyle = g2;
+    ctx.fill();
+
+    // wavefronts (photons)
+    if (heatOn) {
+      const travelStart = hotX + 20;
+      const travelEnd = coolX - 18;
+      for (const f of radFronts) {
+        const cx = travelStart + f.x * (travelEnd - travelStart);
+        if (cx < travelStart || cx > travelEnd) continue;
+        ctx.beginPath();
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.6;
+        const waveW = 22;
+        for (let dx = -waveW / 2; dx <= waveW / 2; dx += 2) {
+          const y = cy + Math.sin(dx * 0.9) * 7;
+          if (dx === -waveW / 2) ctx.moveTo(cx + dx, y);
+          else ctx.lineTo(cx + dx, y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    ctx.fillStyle = '#475569';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('no medium at all — waves cross empty space', w / 2, h - 6);
+  }
+
+  // ---------- Main loop ----------
+  function frame() {
+    updateConduction();
+    updateConvection();
+    updateRadiation();
+    drawConduction();
+    drawConvection();
+    drawRadiation();
+    requestAnimationFrame(frame);
+  }
+  frame();
+</script>
+</body>
+</html>

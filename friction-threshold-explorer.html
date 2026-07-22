@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Friction Threshold Explorer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+
+  .scene-wrap {
+    background: #040811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px 14px 16px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .surface {
+    position: relative;
+    height: 120px;
+    margin-top: 10px;
+  }
+  .ground {
+    position: absolute;
+    left: 0; right: 0; bottom: 22px;
+    height: 4px;
+    background: #334155;
+    border-radius: 2px;
+  }
+  .box {
+    position: absolute;
+    bottom: 26px;
+    left: 40%;
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(160deg, #4c1d95, #2e1065);
+    border: 2px solid #a78bfa;
+    border-radius: 8px;
+    transition: left 0.25s ease;
+  }
+  .box.sliding {
+    animation: creep 0.9s linear infinite;
+  }
+  @keyframes creep {
+    0% { transform: translateX(0); }
+    50% { transform: translateX(6px); }
+    100% { transform: translateX(0); }
+  }
+  .status-tag {
+    position: absolute;
+    top: -22px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    white-space: nowrap;
+  }
+  .status-tag.static { background: #052e1c; color: #4ade80; border: 1px solid #16653a; }
+  .status-tag.kinetic { background: #431407; color: #fb923c; border: 1px solid #7c2d12; }
+
+  .force-arrow {
+    position: absolute;
+    bottom: 55px;
+    height: 6px;
+    border-radius: 3px;
+    transition: width 0.25s ease, left 0.25s ease, background 0.25s ease;
+  }
+  .force-arrow::after {
+    content: '';
+    position: absolute;
+    top: -6px;
+    width: 0; height: 0;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+  }
+  .force-arrow.applied {
+    background: #38bdf8;
+    left: calc(40% - 4px);
+  }
+  .force-arrow.applied::after {
+    right: -10px;
+    border-left: 12px solid #38bdf8;
+  }
+  .force-arrow.friction {
+    background: #fb923c;
+  }
+  .force-arrow.friction::after {
+    left: -10px;
+    border-right: 12px solid #fb923c;
+  }
+  .force-caption {
+    position: absolute;
+    bottom: 66px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .force-caption.applied { color: #7dd3fc; left: calc(40% - 4px); }
+  .force-caption.friction { color: #fdba74; }
+
+  .stat-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    flex: 1 1 200px;
+    background: #111827;
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .stat-card.applied { border: 1px solid #38bdf8; }
+  .stat-card.friction { border: 1px solid #ea580c; }
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    color: #9ca3af;
+  }
+  .stat-value {
+    font-size: 2rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .stat-card.applied .stat-value { color: #7dd3fc; }
+  .stat-card.friction .stat-value { color: #fdba74; }
+  .stat-value .unit { font-size: 0.9rem; font-weight: 500; margin-left: 3px; }
+  .stat-sub { font-size: 0.72rem; color: #64748b; margin-top: 4px; min-height: 1.1em; }
+
+  .main-slider {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .main-slider label {
+    font-size: 0.78rem;
+    color: #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  input[type="range"] { width: 100%; accent-color: #38bdf8; }
+
+  .layout {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .graph-panel, .params-panel {
+    flex: 1 1 260px;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .graph-panel h2, .params-panel h2 {
+    font-size: 0.74rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  canvas { display: block; width: 100%; }
+  #marker-dot {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #a78bfa;
+    box-shadow: 0 0 6px #a78bfa;
+    transition: left 0.18s ease, top 0.18s ease;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+  }
+  .graph-canvas-wrap { position: relative; }
+
+  .param-row { margin-bottom: 10px; }
+  .param-row label {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+  .param-row input[type="range"] { accent-color: #a78bfa; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .presets button {
+    flex: 1 1 auto;
+    font-size: 0.68rem;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid #374151;
+    background: #0b1220;
+    color: #9ca3af;
+    cursor: pointer;
+  }
+  .presets button:hover { background: #17223a; color: #e2e8f0; }
+  .presets button.active { border-color: #a78bfa; color: #c4b5fd; }
+</style>
+</head>
+<body>
+
+<h1>Friction Threshold Explorer</h1>
+<p class="subtitle">Push harder and watch friction climb to match you — until it can't</p>
+
+<div class="scene-wrap">
+  <div class="surface">
+    <div class="ground"></div>
+    <div class="box" id="box">
+      <div class="status-tag static" id="status-tag">STATIC — NOT MOVING</div>
+    </div>
+    <div class="force-arrow applied" id="arrow-applied"></div>
+    <div class="force-caption applied" id="caption-applied">Applied</div>
+    <div class="force-arrow friction" id="arrow-friction"></div>
+    <div class="force-caption friction" id="caption-friction">Friction</div>
+  </div>
+</div>
+
+<div class="stat-row">
+  <div class="stat-card applied">
+    <div class="stat-label">Applied Force</div>
+    <div class="stat-value"><span id="applied-val">25</span><span class="unit">N</span></div>
+    <div class="stat-sub">what you're pushing with</div>
+  </div>
+  <div class="stat-card friction">
+    <div class="stat-label">Friction Force</div>
+    <div class="stat-value"><span id="friction-val">25</span><span class="unit">N</span></div>
+    <div class="stat-sub" id="friction-sub">rises to match — box stays still</div>
+  </div>
+</div>
+
+<div class="main-slider">
+  <label><span>Applied Force</span><span id="applied-slider-val">25 N</span></label>
+  <input type="range" id="applied-slider" min="0" max="150" step="1" value="25" oninput="update()">
+</div>
+
+<div class="layout">
+  <div class="graph-panel">
+    <h2>Friction vs. Applied Force</h2>
+    <div class="graph-canvas-wrap">
+      <canvas id="graph" height="200"></canvas>
+      <div id="marker-dot"></div>
+    </div>
+  </div>
+  <div class="params-panel">
+    <h2>Surface &amp; Weight</h2>
+    <div class="param-row">
+      <label><span>Static friction coeff. (&mu;<sub>s</sub>)</span><span id="mus-val">0.50</span></label>
+      <input type="range" id="mus-slider" min="0.05" max="1.2" step="0.01" value="0.5" oninput="onMuChange()">
+    </div>
+    <div class="param-row">
+      <label><span>Kinetic friction coeff. (&mu;<sub>k</sub>)</span><span id="muk-val">0.30</span></label>
+      <input type="range" id="muk-slider" min="0.05" max="1.2" step="0.01" value="0.3" oninput="onMuChange()">
+    </div>
+    <div class="param-row">
+      <label><span>Object weight (N)</span><span id="w-val">100</span></label>
+      <input type="range" id="w-slider" min="20" max="200" step="1" value="100" oninput="update()">
+    </div>
+    <div class="presets">
+      <button onclick="loadMaterial(0.9,0.7,this)">Rubber / Concrete</button>
+      <button onclick="loadMaterial(0.5,0.3,this)" class="active">Wood / Wood</button>
+      <button onclick="loadMaterial(0.15,0.08,this)">Steel / Ice</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function els() {
+    return {
+      applied: parseFloat(document.getElementById('applied-slider').value),
+      mus: parseFloat(document.getElementById('mus-slider').value),
+      muk: parseFloat(document.getElementById('muk-slider').value),
+      W: parseFloat(document.getElementById('w-slider').value)
+    };
+  }
+
+  function loadMaterial(mus, muk, btn) {
+    document.getElementById('mus-slider').value = mus;
+    document.getElementById('muk-slider').value = muk;
+    document.querySelectorAll('.presets button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    onMuChange();
+  }
+
+  function onMuChange() {
+    // keep kinetic <= static (physically kinetic friction is never greater than static max)
+    const mus = parseFloat(document.getElementById('mus-slider').value);
+    const mukSlider = document.getElementById('muk-slider');
+    if (parseFloat(mukSlider.value) > mus) mukSlider.value = mus;
+    mukSlider.max = mus;
+    update();
+  }
+
+  function update() {
+    const { applied, mus, muk, W } = els();
+    document.getElementById('mus-val').textContent = mus.toFixed(2);
+    document.getElementById('muk-val').textContent = muk.toFixed(2);
+    document.getElementById('w-val').textContent = Math.round(W);
+    document.getElementById('applied-slider-val').textContent = Math.round(applied) + ' N';
+    document.getElementById('applied-val').textContent = Math.round(applied);
+
+    const Fsmax = mus * W;
+    const Fk = muk * W;
+    const sliding = applied > Fsmax;
+    const friction = sliding ? Fk : applied;
+
+    document.getElementById('friction-val').textContent = Math.round(friction);
+
+    const box = document.getElementById('box');
+    const tag = document.getElementById('status-tag');
+    const fricSub = document.getElementById('friction-sub');
+
+    if (sliding) {
+      box.classList.add('sliding');
+      tag.className = 'status-tag kinetic';
+      tag.textContent = 'SLIDING — KINETIC FRICTION';
+      fricSub.textContent = 'dropped to the kinetic value — box is moving';
+      box.style.left = '58%';
+    } else {
+      box.classList.remove('sliding');
+      tag.className = 'status-tag static';
+      tag.textContent = 'STATIC — NOT MOVING';
+      fricSub.textContent = applied === 0 ? 'no push yet, no friction needed' : 'rises to match — box stays still';
+      box.style.left = '40%';
+    }
+
+    // arrow lengths, scaled to a max slider force of 150N -> max px width ~140
+    const maxForce = 150;
+    const maxPx = 130;
+    const appliedPx = Math.max(4, (applied / maxForce) * maxPx);
+    const frictionPx = Math.max(4, (friction / maxForce) * maxPx);
+
+    const arrowApplied = document.getElementById('arrow-applied');
+    const arrowFriction = document.getElementById('arrow-friction');
+    const capApplied = document.getElementById('caption-applied');
+    const capFriction = document.getElementById('caption-friction');
+
+    // applied arrow points right, starting at box's right-ish edge area (fixed anchor at 40% for simplicity)
+    arrowApplied.style.width = appliedPx + 'px';
+    arrowApplied.style.left = 'calc(' + (sliding ? '58%' : '40%') + ' + 66px)';
+    capApplied.style.left = 'calc(' + (sliding ? '58%' : '40%') + ' + 66px)';
+
+    // friction arrow points left, ending at box's left-ish edge, so anchor its right end there
+    const boxLeftPct = sliding ? '58%' : '40%';
+    arrowFriction.style.width = frictionPx + 'px';
+    arrowFriction.style.left = 'calc(' + boxLeftPct + ' - ' + (frictionPx + 4) + 'px)';
+    capFriction.style.left = 'calc(' + boxLeftPct + ' - ' + (frictionPx + 4) + 'px)';
+
+    drawGraph(mus, muk, W, applied, friction);
+  }
+
+  function drawGraph(mus, muk, W, applied, friction) {
+    const wrap = document.getElementById('graph');
+    const cssW = wrap.parentElement.clientWidth;
+    const cssH = 200;
+    const dpr = window.devicePixelRatio || 1;
+    wrap.width = cssW * dpr;
+    wrap.height = cssH * dpr;
+    wrap.style.height = cssH + 'px';
+    const ctx = wrap.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    const maxForce = 150;
+    const padL = 40, padB = 24, padT = 12, padR = 12;
+    const plotW = cssW - padL - padR;
+    const plotH = cssH - padT - padB;
+    const toX = (f) => padL + (f / maxForce) * plotW;
+    const toY = (f) => padT + plotH - (f / maxForce) * plotH;
+
+    // axes
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padL, padT); ctx.lineTo(padL, padT + plotH); ctx.lineTo(padL + plotW, padT + plotH);
+    ctx.stroke();
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('Applied Force (N)', padL + plotW/2, cssH - 4);
+    ctx.save();
+    ctx.translate(10, padT + plotH/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillText('Friction (N)', 0, 0);
+    ctx.restore();
+
+    const Fsmax = mus * W;
+    const Fk = muk * W;
+
+    // theoretical curve: rising diagonal to Fsmax, vertical drop, flat kinetic line
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(Fsmax), toY(Fsmax));
+    ctx.stroke();
+
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle = '#6d28d9';
+    ctx.beginPath();
+    ctx.moveTo(toX(Fsmax), toY(Fsmax));
+    ctx.lineTo(toX(Fsmax), toY(Fk));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(toX(Fsmax), toY(Fk));
+    ctx.lineTo(toX(maxForce), toY(Fk));
+    ctx.stroke();
+
+    // threshold label
+    ctx.fillStyle = '#7c3aed';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'left';
+    ctx.fillText('max static = ' + Math.round(Fsmax) + ' N', toX(Fsmax) + 4, toY(Fsmax) - 6 < padT + 10 ? padT + 10 : toY(Fsmax) - 6);
+
+    // live marker via HTML dot (positioned relative to canvas wrap)
+    const dot = document.getElementById('marker-dot');
+    dot.style.left = toX(applied) + 'px';
+    dot.style.top = toY(friction) + 'px';
+  }
+
+  update();
+  window.addEventListener('resize', update);
+</script>
+</body>
+</html>

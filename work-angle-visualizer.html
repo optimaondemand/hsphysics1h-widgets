@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Work &amp; Angle Visualizer — W = Fd cos(theta)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #475569;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+  .equation {
+    text-align: center;
+    font-size: 1.05rem;
+    color: #c4b5fd;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 14px;
+  }
+  .scene-wrap {
+    background: #0a1120;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  canvas#scene { display: block; width: 100%; height: 190px; border-radius: 6px; }
+
+  .work-result {
+    text-align: center;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid #374151;
+    background: #111827;
+    transition: background 0.3s, border-color 0.3s;
+  }
+  .work-result.positive { border-color: #16a34a; background: #0d1f14; }
+  .work-result.zero { border-color: #4b5563; background: #14171d; }
+  .work-result.negative { border-color: #dc2626; background: #200f0f; }
+  .work-label {
+    font-size: 0.72rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .work-val {
+    font-size: 2.2rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: color 0.3s;
+  }
+  .work-val.positive { color: #4ade80; }
+  .work-val.zero { color: #9ca3af; }
+  .work-val.negative { color: #f87171; }
+  .work-unit { font-size: 0.9rem; margin-left: 4px; }
+  .work-note {
+    font-size: 0.8rem;
+    margin-top: 6px;
+    color: #94a3b8;
+  }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .ctrl-panel {
+    flex: 1 1 220px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+  }
+  .ctrl-panel h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .slider-row label {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    width: 50px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; }
+  input[type="range"].force { accent-color: #fbbf24; }
+  input[type="range"].dist { accent-color: #a78bfa; }
+  input[type="range"].angle { accent-color: #38bdf8; }
+  .slider-val {
+    font-size: 0.85rem;
+    font-weight: 700;
+    min-width: 62px;
+    text-align: right;
+  }
+  .force .slider-val { color: #fbbf24; }
+  .dist .slider-val { color: #c4b5fd; }
+  .angle .slider-val { color: #7dd3fc; }
+
+  .stat-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .stat-card {
+    flex: 1 1 100px;
+    background: #111827;
+    border-radius: 8px;
+    border: 1px solid #374151;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .stat-card .sl { font-size: 0.68rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+  .stat-card .sv { font-size: 0.95rem; font-weight: 700; color: #d1d5db; }
+  .stat-card.perp .sv { color: #94a3b8; }
+</style>
+</head>
+<body>
+<h1>Work &amp; Angle Visualizer</h1>
+<p class="subtitle">A Rope Pulls a Block &nbsp;·&nbsp; Only the Along-Displacement Force Does Work</p>
+<div class="equation">W = F · d · cos(θ)</div>
+
+<div class="scene-wrap">
+  <canvas id="scene"></canvas>
+</div>
+
+<div class="work-result positive" id="work-result">
+  <div class="work-label">Work Done By This Force</div>
+  <div class="work-val positive" id="work-val">306.4<span class="work-unit">J</span></div>
+  <div class="work-note" id="work-note">Force mostly points along the motion — solidly positive work.</div>
+</div>
+
+<div class="controls">
+  <div class="ctrl-panel force">
+    <h2>Force Magnitude (F)</h2>
+    <div class="slider-row">
+      <label>F</label>
+      <input type="range" class="force" id="forceSlider" min="10" max="200" step="5" value="80" oninput="onInput()">
+      <span class="slider-val" id="force-val">80 N</span>
+    </div>
+  </div>
+  <div class="ctrl-panel dist">
+    <h2>Displacement (d)</h2>
+    <div class="slider-row">
+      <label>d</label>
+      <input type="range" class="dist" id="distSlider" min="1" max="10" step="0.5" value="5" oninput="onInput()">
+      <span class="slider-val" id="dist-val">5.0 m</span>
+    </div>
+  </div>
+  <div class="ctrl-panel angle">
+    <h2>Angle (θ)</h2>
+    <div class="slider-row">
+      <label>θ</label>
+      <input type="range" class="angle" id="angleSlider" min="0" max="180" step="1" value="40" oninput="onInput()">
+      <span class="slider-val" id="angle-val">40°</span>
+    </div>
+  </div>
+</div>
+
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="sl">cos(θ)</div>
+    <div class="sv" id="cos-val">0.766</div>
+  </div>
+  <div class="stat-card">
+    <div class="sl">F∥ (along d)</div>
+    <div class="sv" id="fpar-val">61.3 N</div>
+  </div>
+  <div class="stat-card perp">
+    <div class="sl">F⊥ (does no work)</div>
+    <div class="sv" id="fperp-val">51.4 N</div>
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById('scene');
+  let W = 0, H = 190;
+  const SCENE_M = 12;
+
+  let F = 80, d = 5, theta = 40; // targets from sliders
+  let curF = 80, curD = 5, curTheta = 40; // eased values used for drawing
+
+  const START_M = 1.2;
+  const SLIDE_MS = 1700;
+  const HOLD_MS = 700;
+
+  function resize() { W = canvas.offsetWidth; canvas.width = W; canvas.height = H; }
+  function mToPx(m) { return (m / SCENE_M) * W; }
+
+  function onInput() {
+    F = parseFloat(document.getElementById('forceSlider').value);
+    d = parseFloat(document.getElementById('distSlider').value);
+    theta = parseFloat(document.getElementById('angleSlider').value);
+    document.getElementById('force-val').textContent = F.toFixed(0) + ' N';
+    document.getElementById('dist-val').textContent = d.toFixed(1) + ' m';
+    document.getElementById('angle-val').textContent = theta.toFixed(0) + '°';
+    updateNumbers();
+  }
+
+  function updateNumbers() {
+    const rad = theta * Math.PI / 180;
+    const cosT = Math.cos(rad);
+    const sinT = Math.sin(rad);
+    const workVal = F * d * cosT;
+    const fpar = F * cosT;
+    const fperp = F * sinT;
+
+    document.getElementById('cos-val').textContent = cosT.toFixed(3);
+    document.getElementById('fpar-val').textContent = fpar.toFixed(1) + ' N';
+    document.getElementById('fperp-val').textContent = Math.abs(fperp).toFixed(1) + ' N';
+
+    const resultEl = document.getElementById('work-result');
+    const valEl = document.getElementById('work-val');
+    const noteEl = document.getElementById('work-note');
+
+    valEl.innerHTML = workVal.toFixed(1) + '<span class="work-unit">J</span>';
+
+    let cls;
+    if (theta < 89) cls = 'positive';
+    else if (theta > 91) cls = 'negative';
+    else cls = 'zero';
+
+    resultEl.className = 'work-result ' + cls;
+    valEl.className = 'work-val ' + cls;
+
+    if (cls === 'positive') {
+      noteEl.textContent = theta < 20
+        ? 'Force points almost straight along the motion — near-maximum positive work.'
+        : 'Force mostly points along the motion — positive work.';
+    } else if (cls === 'zero') {
+      noteEl.textContent = 'Force is perpendicular to the motion — it does zero work, no matter how strong it is.';
+    } else {
+      noteEl.textContent = theta > 160
+        ? 'Force points almost directly against the motion — strongly negative work.'
+        : 'Force opposes the motion — this force is taking energy out of the block.';
+    }
+  }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0e1c33');
+    g.addColorStop(1, '#0a1120');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const groundY = H - 40;
+    // ground
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(8, groundY);
+    ctx.lineTo(W - 8, groundY);
+    ctx.stroke();
+    // hatch marks
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    ctx.lineWidth = 1;
+    for (let x = 8; x < W - 8; x += 12) {
+      ctx.beginPath(); ctx.moveTo(x, groundY); ctx.lineTo(x - 6, groundY + 8); ctx.stroke();
+    }
+
+    // ease drawing values toward slider targets
+    curF += (F - curF) * 0.18;
+    curD += (d - curD) * 0.18;
+    curTheta += (theta - curTheta) * 0.18;
+
+    // animation cycle: slide from START_M to START_M+curD, hold, reset
+    const cycle = SLIDE_MS + HOLD_MS;
+    const phase = performance.now() % cycle;
+    let travel;
+    if (phase < SLIDE_MS) {
+      const t = phase / SLIDE_MS;
+      const eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      travel = eased * curD;
+    } else {
+      travel = curD;
+    }
+
+    const blockW = 46, blockH = 34;
+    const blockXM = START_M + travel;
+    const blockX = mToPx(blockXM);
+    const blockY = groundY - blockH;
+
+    // start marker (ghost outline) and end marker
+    const startX = mToPx(START_M);
+    const endX = mToPx(START_M + curD);
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(167,139,250,0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(startX, blockY, blockW, blockH);
+    ctx.strokeRect(endX, blockY, blockW, blockH);
+    ctx.setLineDash([]);
+    // displacement span line
+    ctx.strokeStyle = 'rgba(167,139,250,0.5)';
+    ctx.beginPath();
+    ctx.moveTo(startX + blockW / 2, groundY + 14);
+    ctx.lineTo(endX + blockW / 2, groundY + 14);
+    ctx.stroke();
+    ctx.fillStyle = '#a78bfa';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('d = ' + curD.toFixed(1) + ' m', (startX + endX) / 2 + blockW / 2, groundY + 26);
+
+    // block
+    ctx.fillStyle = '#334155';
+    roundRect(ctx, blockX, blockY, blockW, blockH, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#a78bfa';
+    ctx.lineWidth = 2;
+    roundRect(ctx, blockX, blockY, blockW, blockH, 6);
+    ctx.stroke();
+
+    // anchor point (top corner, direction of travel side)
+    const anchorX = blockX + blockW * 0.25;
+    const anchorY = blockY;
+
+    const rad = curTheta * Math.PI / 180;
+    const cosT = Math.cos(rad);
+    const sinT = Math.sin(rad);
+
+    // force arrow length scaled from curF (10-200N -> 40-130px)
+    const arrowLen = 40 + (curF - 10) / (200 - 10) * 90;
+    const fx = anchorX + cosT * arrowLen;
+    const fy = anchorY - sinT * arrowLen;
+
+    // perpendicular component (vertical, gray dashed) - draw first (behind)
+    const perpLen = Math.abs(sinT) * arrowLen;
+    if (perpLen > 2) {
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#9ca3af';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      ctx.lineTo(anchorX, anchorY - perpLen);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // parallel component (horizontal, green/red dashed)
+    const parLen = cosT * arrowLen; // signed
+    if (Math.abs(parLen) > 2) {
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = parLen >= 0 ? '#4ade80' : '#f87171';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(anchorX, anchorY);
+      ctx.lineTo(anchorX + parLen, anchorY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // resultant force arrow (solid, gold = rope)
+    ctx.strokeStyle = '#fbbf24';
+    ctx.fillStyle = '#fbbf24';
+    ctx.lineWidth = 3;
+    drawArrow(ctx, anchorX, anchorY, fx, fy);
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('F', fx + cosT * 12, fy - sinT * 12);
+
+    requestAnimationFrame(draw);
+  }
+
+  function drawArrow(ctx, x1, y1, x2, y2) {
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const angle = Math.atan2(y2 - y1, x2 - x1);
+    const headLen = 9;
+    ctx.beginPath();
+    ctx.moveTo(x2, y2);
+    ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 6), y2 - headLen * Math.sin(angle - Math.PI / 6));
+    ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 6), y2 - headLen * Math.sin(angle + Math.PI / 6));
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  window.addEventListener('resize', resize);
+
+  resize();
+  updateNumbers();
+  requestAnimationFrame(draw);
+</script>
+</body>
+</html>

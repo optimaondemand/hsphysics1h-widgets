@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distance vs. Displacement Tracer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+
+  /* The two big numbers - the whole point of the widget */
+  .stat-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    flex: 1 1 220px;
+    background: #111827;
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .stat-card.distance { border: 1px solid #ea580c; }
+  .stat-card.displacement { border: 1px solid #4c3190; }
+  .stat-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .stat-card.distance .stat-label { color: #fb923c; }
+  .stat-card.displacement .stat-label { color: #c4b5fd; }
+  .stat-value {
+    font-size: 2.1rem;
+    font-weight: 800;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .stat-card.distance .stat-value { color: #fdba74; }
+  .stat-card.displacement .stat-value { color: #a78bfa; }
+  .stat-value .unit { font-size: 1rem; font-weight: 500; margin-left: 3px; }
+  .stat-sub {
+    font-size: 0.72rem;
+    color: #64748b;
+    margin-top: 4px;
+    min-height: 1em;
+  }
+
+  /* compare bars */
+  .compare-bars {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-row .bl { font-size: 0.68rem; color: #6b7280; width: 78px; flex-shrink: 0; text-transform: uppercase; letter-spacing: 0.05em; }
+  .bar-track { flex: 1; height: 10px; background: #1f2937; border-radius: 5px; overflow: hidden; position: relative; }
+  .bar-fill { height: 100%; border-radius: 5px; transition: width 0.35s ease; width: 0%; }
+  .bar-fill.d1 { background: linear-gradient(90deg, #ea580c, #fb923c); }
+  .bar-fill.d2 { background: linear-gradient(90deg, #6d28d9, #a78bfa); }
+
+  .stage {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .canvas-wrap {
+    flex: 2 1 320px;
+    background: #040811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; }
+
+  .controls {
+    flex: 1 1 200px;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .controls h2 {
+    font-size: 0.72rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 6px;
+    width: 150px;
+    margin: 0 auto 10px;
+  }
+  .dpad button {
+    aspect-ratio: 1;
+    border-radius: 8px;
+    border: 1px solid #4c3190;
+    background: #1a1040;
+    color: #c4b5fd;
+    font-size: 1.1rem;
+    cursor: pointer;
+  }
+  .dpad button:active { background: #2c1a63; }
+  .dpad button:disabled { opacity: 0.3; cursor: default; }
+  .dpad .up { grid-column: 2; grid-row: 1; }
+  .dpad .left { grid-column: 1; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+  .dpad .down { grid-column: 2; grid-row: 3; }
+  .dpad .center { grid-column: 2; grid-row: 2; background: #0b1220; border-color: #374151; color: #6b7280; font-size: 0.65rem; }
+
+  .util-row { display: flex; gap: 6px; margin-bottom: 12px; }
+  .util-row button {
+    flex: 1;
+    padding: 7px 4px;
+    font-size: 0.72rem;
+    border-radius: 6px;
+    border: 1px solid #374151;
+    background: #1f2937;
+    color: #d1d5db;
+    cursor: pointer;
+  }
+  .util-row button:hover { background: #29354a; }
+
+  .presets { display: flex; flex-direction: column; gap: 6px; }
+  .presets button {
+    padding: 8px 6px;
+    font-size: 0.74rem;
+    border-radius: 6px;
+    border: 1px solid #374151;
+    background: #0b1220;
+    color: #9ca3af;
+    cursor: pointer;
+    text-align: left;
+  }
+  .presets button:hover { background: #17223a; color: #e2e8f0; }
+  .presets button.active { border-color: #a78bfa; color: #c4b5fd; }
+
+  .step-note {
+    font-size: 0.68rem;
+    color: #475569;
+    text-align: center;
+    margin-top: 2px;
+  }
+
+  @media (max-width: 480px) {
+    .stat-value { font-size: 1.7rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Distance vs. Displacement Tracer</h1>
+<p class="subtitle">Walk a path with the arrows below — watch the two numbers tell different stories</p>
+
+<div class="stat-row">
+  <div class="stat-card distance">
+    <div class="stat-label">Total Distance Traveled</div>
+    <div class="stat-value"><span id="dist-val">0</span><span class="unit">m</span></div>
+    <div class="stat-sub">sum of every step, it only ever climbs</div>
+  </div>
+  <div class="stat-card displacement">
+    <div class="stat-label">Net Displacement</div>
+    <div class="stat-value"><span id="disp-val">0</span><span class="unit">m</span></div>
+    <div class="stat-sub" id="disp-dir">straight-line, start to here</div>
+  </div>
+</div>
+
+<div class="compare-bars">
+  <div class="bar-row">
+    <span class="bl">Distance</span>
+    <div class="bar-track"><div class="bar-fill d1" id="bar-dist"></div></div>
+  </div>
+  <div class="bar-row">
+    <span class="bl">Displacement</span>
+    <div class="bar-track"><div class="bar-fill d2" id="bar-disp"></div></div>
+  </div>
+</div>
+
+<div class="stage">
+  <div class="canvas-wrap">
+    <canvas id="grid-canvas" height="260"></canvas>
+  </div>
+  <div class="controls">
+    <h2>Take a Step (20 m each)</h2>
+    <div class="dpad">
+      <button class="up" onclick="step('N')">&uarr;</button>
+      <button class="left" onclick="step('W')">&larr;</button>
+      <div class="center">YOU</div>
+      <button class="right" onclick="step('E')">&rarr;</button>
+      <button class="down" onclick="step('S')">&darr;</button>
+    </div>
+    <div class="util-row">
+      <button onclick="undoStep()">Undo</button>
+      <button onclick="resetPath(true)">Reset Path</button>
+    </div>
+    <h2>Preset Scenarios</h2>
+    <div class="presets">
+      <button id="preset-store" onclick="loadPreset('store')">Walk to the store &amp; back</button>
+      <button id="preset-square" onclick="loadPreset('square')">Walk a square block</button>
+      <button id="preset-zigzag" onclick="loadPreset('zigzag')">Zigzag shortcut</button>
+    </div>
+    <p class="step-note">Click a preset to watch it play out step by step.</p>
+  </div>
+</div>
+
+<script>
+  const STEP_M = 20; // meters represented by one grid unit
+  let path = [{x:0, y:0}]; // array of grid-unit points, path[0] is start
+  let playing = false;
+
+  const DIRS = {
+    N: {dx: 0, dy: 1},
+    S: {dx: 0, dy: -1},
+    E: {dx: 1, dy: 0},
+    W: {dx: -1, dy: 0}
+  };
+
+  function currentPos() { return path[path.length - 1]; }
+
+  function totalDistanceUnits() {
+    let d = 0;
+    for (let i = 1; i < path.length; i++) {
+      const a = path[i-1], b = path[i];
+      d += Math.hypot(b.x - a.x, b.y - a.y);
+    }
+    return d;
+  }
+
+  function displacementVectorUnits() {
+    const start = path[0], now = currentPos();
+    return { dx: now.x - start.x, dy: now.y - start.y };
+  }
+
+  function compassLabel(dx, dy) {
+    if (Math.hypot(dx, dy) < 0.01) return 'back at the start';
+    const angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360; // 0=E, 90=N, CCW
+    const dirs = [
+      {a:0, l:'E'}, {a:45, l:'NE'}, {a:90, l:'N'}, {a:135, l:'NW'},
+      {a:180, l:'W'}, {a:225, l:'SW'}, {a:270, l:'S'}, {a:315, l:'SE'}
+    ];
+    let best = dirs[0], bestDiff = 999;
+    dirs.forEach(d => {
+      let diff = Math.abs(angle - d.a);
+      if (diff > 180) diff = 360 - diff;
+      if (diff < bestDiff) { bestDiff = diff; best = d; }
+    });
+    return Math.round(angle) + '° (' + best.l + ' of start)';
+  }
+
+  function step(dir) {
+    clearPresetActive();
+    const d = DIRS[dir];
+    const now = currentPos();
+    path.push({x: now.x + d.dx, y: now.y + d.dy});
+    render();
+  }
+
+  function undoStep() {
+    clearPresetActive();
+    if (path.length > 1) path.pop();
+    render();
+  }
+
+  function resetPath(toOrigin) {
+    clearPresetActive();
+    path = [{x:0, y:0}];
+    render();
+  }
+
+  function clearPresetActive() {
+    document.querySelectorAll('.presets button').forEach(b => b.classList.remove('active'));
+  }
+
+  const PRESETS = {
+    store: ['E','E','E','E','W','W','W','W'],
+    square: ['E','E','N','N','W','W','S','S'],
+    zigzag: ['E','N','E','N','E','N']
+  };
+
+  function loadPreset(name) {
+    clearPresetActive();
+    document.getElementById('preset-' + name).classList.add('active');
+    path = [{x:0, y:0}];
+    render();
+    playing = true;
+    setDpadEnabled(false);
+    const steps = PRESETS[name];
+    let i = 0;
+    const tick = () => {
+      if (i >= steps.length) { playing = false; setDpadEnabled(true); return; }
+      const d = DIRS[steps[i]];
+      const now = currentPos();
+      path.push({x: now.x + d.dx, y: now.y + d.dy});
+      render();
+      i++;
+      setTimeout(tick, 420);
+    };
+    setTimeout(tick, 420);
+  }
+
+  function setDpadEnabled(on) {
+    document.querySelectorAll('.dpad button:not(.center)').forEach(b => b.disabled = !on);
+  }
+
+  function render() {
+    const distU = totalDistanceUnits();
+    const disp = displacementVectorUnits();
+    const dispU = Math.hypot(disp.dx, disp.dy);
+
+    const distM = Math.round(distU * STEP_M);
+    const dispM = Math.round(dispU * STEP_M);
+
+    document.getElementById('dist-val').textContent = distM;
+    document.getElementById('disp-val').textContent = dispM;
+    document.getElementById('disp-dir').textContent = dispM === 0
+      ? 'back at the start — net displacement is zero!'
+      : compassLabel(disp.dx, disp.dy);
+
+    const maxBar = Math.max(distM, 1);
+    document.getElementById('bar-dist').style.width = '100%';
+    document.getElementById('bar-disp').style.width = Math.min(100, (dispM / maxBar) * 100) + '%';
+
+    drawGrid(disp);
+  }
+
+  function drawGrid(disp) {
+    const wrap = document.getElementById('grid-canvas');
+    const cssW = wrap.parentElement.clientWidth;
+    const cssH = 260;
+    const dpr = window.devicePixelRatio || 1;
+    wrap.width = cssW * dpr;
+    wrap.height = cssH * dpr;
+    wrap.style.height = cssH + 'px';
+    const ctx = wrap.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // bounds
+    const xs = path.map(p => p.x), ys = path.map(p => p.y);
+    const minX = Math.min(0, ...xs) - 1, maxX = Math.max(0, ...xs) + 1;
+    const minY = Math.min(0, ...ys) - 1, maxY = Math.max(0, ...ys) + 1;
+    const spanX = maxX - minX, spanY = maxY - minY;
+    const pad = 26;
+    const scale = Math.min((cssW - pad*2) / spanX, (cssH - pad*2) / spanY);
+    const originX = pad + (-minX) * scale + ((cssW - pad*2) - spanX*scale)/2;
+    const originY = cssH - pad - (-minY) * scale - ((cssH - pad*2) - spanY*scale)/2;
+
+    const toPx = (p) => ({ x: originX + p.x * scale, y: originY - p.y * scale });
+
+    // grid dots
+    ctx.fillStyle = '#1e293b';
+    for (let gx = Math.ceil(minX); gx <= Math.floor(maxX); gx++) {
+      for (let gy = Math.ceil(minY); gy <= Math.floor(maxY); gy++) {
+        const p = toPx({x: gx, y: gy});
+        ctx.beginPath(); ctx.arc(p.x, p.y, 1.4, 0, Math.PI*2); ctx.fill();
+      }
+    }
+
+    // path line with direction arrows
+    ctx.strokeStyle = '#fb923c';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    path.forEach((p, i) => {
+      const px = toPx(p);
+      if (i === 0) ctx.moveTo(px.x, px.y); else ctx.lineTo(px.x, px.y);
+    });
+    ctx.stroke();
+
+    // arrowheads mid-segment
+    ctx.fillStyle = '#fb923c';
+    for (let i = 1; i < path.length; i++) {
+      const a = toPx(path[i-1]), b = toPx(path[i]);
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      const ang = Math.atan2(b.y - a.y, b.x - a.x);
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(ang);
+      ctx.beginPath();
+      ctx.moveTo(6, 0); ctx.lineTo(-5, 4); ctx.lineTo(-5, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // displacement dashed line (start -> current)
+    const startPx = toPx(path[0]);
+    const nowPx = toPx(currentPos());
+    if (Math.hypot(disp.dx, disp.dy) > 0.01) {
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5,5]);
+      ctx.beginPath();
+      ctx.moveTo(startPx.x, startPx.y);
+      ctx.lineTo(nowPx.x, nowPx.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // start marker
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.arc(startPx.x, startPx.y, 6, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#86efac';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('START', startPx.x, startPx.y - 12);
+
+    // current position marker
+    ctx.fillStyle = '#c4b5fd';
+    ctx.beginPath(); ctx.arc(nowPx.x, nowPx.y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#4c1d95';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#e9d5ff';
+    ctx.fillText('YOU', nowPx.x, nowPx.y - 14);
+  }
+
+  // Pre-loaded default: already partway through the "store and back" walk
+  path = [{x:0,y:0},{x:1,y:0},{x:2,y:0},{x:3,y:0},{x:4,y:0},{x:3,y:0},{x:2,y:0}];
+  render();
+  window.addEventListener('resize', render);
+</script>
+</body>
+</html>

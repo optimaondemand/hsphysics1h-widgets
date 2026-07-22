@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Momentum Visualizer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #0c1a2e;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #38bdf8;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 16px;
+  }
+  .track-area {
+    background: #1e293b;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    padding: 14px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .track-area h2 {
+    font-size: 0.78rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  canvas { display: block; width: 100%; border-radius: 6px; }
+  .objects-panel {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .obj-card {
+    flex: 1 1 180px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .obj-card.obj-a { border-color: #0ea5e9; }
+  .obj-card.obj-b { border-color: #f59e0b; }
+  .obj-label {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 8px;
+  }
+  .obj-a .obj-label { color: #0ea5e9; }
+  .obj-b .obj-label { color: #f59e0b; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .slider-row label {
+    font-size: 0.72rem;
+    color: #94a3b8;
+    width: 50px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; }
+  .obj-a input[type="range"] { accent-color: #0ea5e9; }
+  .obj-b input[type="range"] { accent-color: #f59e0b; }
+  .val-display {
+    font-size: 0.8rem;
+    font-weight: 600;
+    min-width: 55px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .obj-a .val-display { color: #7dd3fc; }
+  .obj-b .val-display { color: #fcd34d; }
+  .momentum-badge {
+    margin-top: 8px;
+    padding: 6px 10px;
+    border-radius: 5px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+  }
+  .obj-a .momentum-badge { background: #0c3d6e; color: #7dd3fc; }
+  .obj-b .momentum-badge { background: #4c2a05; color: #fcd34d; }
+  .results-strip {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .result-box {
+    flex: 1 1 120px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .result-box .r-label {
+    font-size: 0.7rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .result-box .r-val {
+    font-size: 1.2rem;
+    font-weight: 700;
+    color: #38bdf8;
+  }
+  .result-box .r-unit {
+    font-size: 0.7rem;
+    color: #475569;
+    margin-left: 3px;
+  }
+  .collision-section {
+    background: #1e293b;
+    border-radius: 10px;
+    border: 1px solid #334155;
+    padding: 14px;
+    margin-top: 14px;
+  }
+  .collision-section h2 {
+    font-size: 0.78rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 12px;
+  }
+  .collision-type-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .ctype-btn {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 5px;
+    color: #94a3b8;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .ctype-btn.active {
+    background: #1d4ed8;
+    border-color: #3b82f6;
+    color: #fff;
+  }
+  .after-cards {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .after-card {
+    flex: 1 1 140px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .after-card .ac-label {
+    font-size: 0.7rem;
+    color: #64748b;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  .after-card .ac-val {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+  .momentum-check {
+    margin-top: 12px;
+    padding: 10px;
+    border-radius: 7px;
+    background: #0f172a;
+    border: 1px solid #334155;
+    font-size: 0.82rem;
+    text-align: center;
+  }
+  .check-ok { color: #4ade80; border-color: #166534; background: #052e16; }
+  .check-info { color: #94a3b8; }
+</style>
+</head>
+<body>
+<h1>Momentum Visualizer</h1>
+<p class="subtitle">p = mv &nbsp;·&nbsp; Impulse = Δp &nbsp;·&nbsp; Conservation of Momentum</p>
+
+<div class="track-area">
+  <h2>Object Track</h2>
+  <canvas id="track" height="80"></canvas>
+</div>
+
+<div class="objects-panel">
+  <div class="obj-card obj-a">
+    <div class="obj-label">Object A</div>
+    <div class="slider-row">
+      <label>Mass (kg)</label>
+      <input type="range" id="mA" min="1" max="20" step="0.5" value="4" oninput="update()">
+      <span class="val-display" id="mA-d">4.0 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Velocity</label>
+      <input type="range" id="vA" min="-15" max="15" step="0.5" value="6" oninput="update()">
+      <span class="val-display" id="vA-d">+6.0</span>
+    </div>
+    <div class="momentum-badge" id="pA-badge">p = +24.0 kg·m/s</div>
+  </div>
+
+  <div class="obj-card obj-b">
+    <div class="obj-label">Object B</div>
+    <div class="slider-row">
+      <label>Mass (kg)</label>
+      <input type="range" id="mB" min="1" max="20" step="0.5" value="6" oninput="update()">
+      <span class="val-display" id="mB-d">6.0 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Velocity</label>
+      <input type="range" id="vB" min="-15" max="15" step="0.5" value="-2" oninput="update()">
+      <span class="val-display" id="vB-d">−2.0</span>
+    </div>
+    <div class="momentum-badge" id="pB-badge">p = −12.0 kg·m/s</div>
+  </div>
+</div>
+
+<div class="results-strip">
+  <div class="result-box">
+    <div class="r-label">p_A</div>
+    <div class="r-val"><span id="pA-val">+24.0</span><span class="r-unit">kg·m/s</span></div>
+  </div>
+  <div class="result-box">
+    <div class="r-label">p_B</div>
+    <div class="r-val"><span id="pB-val">−12.0</span><span class="r-unit">kg·m/s</span></div>
+  </div>
+  <div class="result-box">
+    <div class="r-label">Total p</div>
+    <div class="r-val"><span id="pTot-val">+12.0</span><span class="r-unit">kg·m/s</span></div>
+  </div>
+  <div class="result-box">
+    <div class="r-label">|p_A| vs |p_B|</div>
+    <div class="r-val"><span id="pCompare">A bigger</span></div>
+  </div>
+</div>
+
+<div class="collision-section">
+  <h2>Collision Calculator (Objects Collide)</h2>
+  <div class="collision-type-row">
+    <div class="ctype-btn active" id="btn-perfectly-inelastic" onclick="setCollisionType('perfectly-inelastic')">Perfectly Inelastic<br><small>(stick together)</small></div>
+    <div class="ctype-btn" id="btn-elastic" onclick="setCollisionType('elastic')">Elastic<br><small>(bounce off)</small></div>
+  </div>
+  <div class="after-cards" id="after-cards"></div>
+  <div class="momentum-check" id="momentum-check"></div>
+</div>
+
+<script>
+  let collisionType = 'perfectly-inelastic';
+
+  function setCollisionType(t) {
+    collisionType = t;
+    document.querySelectorAll('.ctype-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('btn-' + t).classList.add('active');
+    update();
+  }
+
+  function fmt(n) {
+    const s = n >= 0 ? '+' : '';
+    return s + n.toFixed(1);
+  }
+
+  function update() {
+    const mA = parseFloat(document.getElementById('mA').value);
+    const vA = parseFloat(document.getElementById('vA').value);
+    const mB = parseFloat(document.getElementById('mB').value);
+    const vB = parseFloat(document.getElementById('vB').value);
+
+    const pA = mA * vA;
+    const pB = mB * vB;
+    const pTot = pA + pB;
+
+    document.getElementById('mA-d').textContent = mA.toFixed(1) + ' kg';
+    document.getElementById('vA-d').textContent = fmt(vA) + ' m/s';
+    document.getElementById('mB-d').textContent = mB.toFixed(1) + ' kg';
+    document.getElementById('vB-d').textContent = fmt(vB) + ' m/s';
+
+    document.getElementById('pA-badge').textContent = 'p = ' + fmt(pA) + ' kg·m/s';
+    document.getElementById('pB-badge').textContent = 'p = ' + fmt(pB) + ' kg·m/s';
+    document.getElementById('pA-val').textContent = fmt(pA);
+    document.getElementById('pB-val').textContent = fmt(pB);
+    document.getElementById('pTot-val').textContent = fmt(pTot);
+
+    const pAbsA = Math.abs(pA), pAbsB = Math.abs(pB);
+    const cmp = pAbsA > pAbsB + 0.01 ? 'A bigger' : pAbsB > pAbsA + 0.01 ? 'B bigger' : 'Equal';
+    document.getElementById('pCompare').textContent = cmp;
+
+    // Collision outcomes
+    let html = '';
+    let checkMsg = '';
+
+    if (collisionType === 'perfectly-inelastic') {
+      const vAfter = pTot / (mA + mB);
+      const pAfter = (mA + mB) * vAfter;
+      html = `
+        <div class="after-card">
+          <div class="ac-label">Combined velocity</div>
+          <div class="ac-val">${fmt(vAfter)} m/s</div>
+        </div>
+        <div class="after-card">
+          <div class="ac-label">Combined momentum</div>
+          <div class="ac-val">${fmt(pAfter)} kg·m/s</div>
+        </div>
+        <div class="after-card">
+          <div class="ac-label">Direction</div>
+          <div class="ac-val">${vAfter > 0.01 ? '→ Rightward' : vAfter < -0.01 ? '← Leftward' : 'Stopped'}</div>
+        </div>`;
+      checkMsg = `p_before = ${fmt(pTot)} kg·m/s → p_after = ${fmt(pAfter)} kg·m/s — Momentum conserved ✓`;
+    } else {
+      // Elastic collision: 1D elastic
+      const vA_after = ((mA - mB) * vA + 2 * mB * vB) / (mA + mB);
+      const vB_after = ((mB - mA) * vB + 2 * mA * vA) / (mA + mB);
+      const pAfter = mA * vA_after + mB * vB_after;
+      html = `
+        <div class="after-card">
+          <div class="ac-label">A velocity after</div>
+          <div class="ac-val">${fmt(vA_after)} m/s</div>
+        </div>
+        <div class="after-card">
+          <div class="ac-label">B velocity after</div>
+          <div class="ac-val">${fmt(vB_after)} m/s</div>
+        </div>
+        <div class="after-card">
+          <div class="ac-label">Total p after</div>
+          <div class="ac-val">${fmt(pAfter)} kg·m/s</div>
+        </div>`;
+      checkMsg = `p_before = ${fmt(pTot)} kg·m/s → p_after = ${fmt(pAfter)} kg·m/s — Momentum conserved ✓`;
+    }
+
+    document.getElementById('after-cards').innerHTML = html;
+    document.getElementById('momentum-check').className = 'momentum-check check-ok';
+    document.getElementById('momentum-check').textContent = checkMsg;
+
+    drawTrack(mA, vA, mB, vB, pA, pB);
+  }
+
+  function drawTrack(mA, vA, mB, vB, pA, pB) {
+    const canvas = document.getElementById('track');
+    const W = canvas.offsetWidth;
+    canvas.width = W;
+    const H = 80;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Draw track line
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(10, H/2);
+    ctx.lineTo(W-10, H/2);
+    ctx.stroke();
+
+    // Zero marker
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(W/2, 8);
+    ctx.lineTo(W/2, H-8);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    const maxMass = 20;
+    const rA = 8 + (mA / maxMass) * 12;
+    const rB = 8 + (mB / maxMass) * 12;
+    const scale = (W/2 - 30) / 15;
+
+    const xA = W/2 + vA * scale;
+    const xB = W/2 + vB * scale * 0.6; // offset B slightly different position
+    const yA = H/2 - rA - 2;
+    const yB = H/2 + rB + 2;
+
+    // Object A
+    ctx.beginPath();
+    ctx.arc(Math.max(rA+5, Math.min(W-rA-5, xA)), yA, rA, 0, Math.PI * 2);
+    ctx.fillStyle = '#0ea5e9';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `${Math.max(8, rA * 0.8)}px Segoe UI`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('A', Math.max(rA+5, Math.min(W-rA-5, xA)), yA);
+
+    // Object B
+    ctx.beginPath();
+    ctx.arc(Math.max(rB+5, Math.min(W-rB-5, xB)), yB, rB, 0, Math.PI * 2);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = `${Math.max(8, rB * 0.8)}px Segoe UI`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('B', Math.max(rB+5, Math.min(W-rB-5, xB)), yB);
+
+    // Velocity arrows
+    function velArrow(x, y, v, color) {
+      const len = v * scale * 0.6;
+      if (Math.abs(len) < 3) return;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + len, y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      const dir = len > 0 ? 1 : -1;
+      ctx.moveTo(x + len, y);
+      ctx.lineTo(x + len - dir * 6, y - 4);
+      ctx.lineTo(x + len - dir * 6, y + 4);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+
+    velArrow(Math.max(rA+5, Math.min(W-rA-5, xA)), yA - rA - 6, vA, '#7dd3fc');
+    velArrow(Math.max(rB+5, Math.min(W-rB-5, xB)), yB + rB + 6, vB, '#fcd34d');
+  }
+
+  update();
+  window.addEventListener('resize', update);
+</script>
+</body>
+</html>

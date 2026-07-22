@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Relative Velocity Vector Adder</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+
+  .layout {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .canvas-wrap {
+    flex: 2 1 320px;
+    background: #040811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; }
+
+  .panels {
+    flex: 1 1 240px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .vec-panel {
+    background: #111827;
+    border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .vec-panel.boat { border: 1px solid #38bdf8; }
+  .vec-panel.current { border: 1px solid #fb923c; }
+  .vec-panel h2 {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 8px;
+  }
+  .vec-panel.boat h2 { color: #38bdf8; }
+  .vec-panel.current h2 { color: #fb923c; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .slider-row label {
+    font-size: 0.7rem;
+    color: #9ca3af;
+    width: 62px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; }
+  .vec-panel.boat input[type="range"] { accent-color: #38bdf8; }
+  .vec-panel.current input[type="range"] { accent-color: #fb923c; }
+  .slider-val {
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 58px;
+    text-align: right;
+  }
+  .vec-panel.boat .slider-val { color: #7dd3fc; }
+  .vec-panel.current .slider-val { color: #fdba74; }
+
+  .result-main {
+    text-align: center;
+    background: #111827;
+    border: 1px solid #4c3190;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+  }
+  .result-block { flex: 1 1 150px; }
+  .result-label {
+    font-size: 0.72rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 4px;
+  }
+  .result-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #a78bfa;
+    line-height: 1;
+  }
+  .result-val .unit { font-size: 0.85rem; color: #7c3aed; margin-left: 4px; font-weight: 600; }
+  .result-sub { font-size: 0.75rem; color: #6d28d9; margin-top: 3px; }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    flex-wrap: wrap;
+    font-size: 0.72rem;
+    color: #9ca3af;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+  .sw-boat { background: #38bdf8; }
+  .sw-current { background: #fb923c; }
+  .sw-result { background: #a78bfa; height: 4px; }
+
+  @media (max-width: 480px) {
+    .result-val { font-size: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Relative Velocity Vector Adder</h1>
+<p class="subtitle">Boat's velocity relative to the water + the current's velocity relative to shore = the boat's velocity relative to shore</p>
+
+<div class="layout">
+  <div class="canvas-wrap">
+    <canvas id="vec-canvas" height="300"></canvas>
+  </div>
+  <div class="panels">
+    <div class="vec-panel boat">
+      <h2>Boat relative to Water</h2>
+      <div class="slider-row">
+        <label>Speed</label>
+        <input type="range" id="boat-mag" min="0" max="10" step="0.1" value="6" oninput="onInput()">
+        <span class="slider-val" id="boat-mag-val">6.0 m/s</span>
+      </div>
+      <div class="slider-row">
+        <label>Heading</label>
+        <input type="range" id="boat-dir" min="0" max="359" step="1" value="90" oninput="onInput()">
+        <span class="slider-val" id="boat-dir-val">90°</span>
+      </div>
+    </div>
+    <div class="vec-panel current">
+      <h2>Current relative to Shore</h2>
+      <div class="slider-row">
+        <label>Speed</label>
+        <input type="range" id="cur-mag" min="0" max="6" step="0.1" value="2" oninput="onInput()">
+        <span class="slider-val" id="cur-mag-val">2.0 m/s</span>
+      </div>
+      <div class="slider-row">
+        <label>Heading</label>
+        <input type="range" id="cur-dir" min="0" max="359" step="1" value="0" oninput="onInput()">
+        <span class="slider-val" id="cur-dir-val">0°</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="result-main">
+  <div class="result-block">
+    <div class="result-label">Resultant Speed (boat rel. to shore)</div>
+    <div class="result-val"><span id="res-mag">0.0</span><span class="unit">m/s</span></div>
+  </div>
+  <div class="result-block">
+    <div class="result-label">Resultant Heading</div>
+    <div class="result-val"><span id="res-dir">0</span><span class="unit">°</span></div>
+    <div class="result-sub" id="res-compass"></div>
+  </div>
+</div>
+
+<div class="legend">
+  <span><i class="swatch sw-boat"></i>Boat / Water</span>
+  <span><i class="swatch sw-current"></i>Current / Shore</span>
+  <span><i class="swatch sw-result"></i>Resultant (Boat / Shore)</span>
+</div>
+
+<script>
+  // 0 deg = East (+x), 90 deg = North (+y), standard math convention
+  function toVec(mag, dirDeg) {
+    const r = dirDeg * Math.PI / 180;
+    return { x: mag * Math.cos(r), y: mag * Math.sin(r) };
+  }
+
+  // displayed (animated) vectors — lerp toward targets each frame for smooth ~200ms settle
+  let boatDisp = toVec(6, 90);
+  let curDisp = toVec(2, 0);
+
+  function readInputs() {
+    const bm = parseFloat(document.getElementById('boat-mag').value);
+    const bd = parseFloat(document.getElementById('boat-dir').value);
+    const cm = parseFloat(document.getElementById('cur-mag').value);
+    const cd = parseFloat(document.getElementById('cur-dir').value);
+    return { bm, bd, cm, cd };
+  }
+
+  function onInput() {
+    const { bm, bd, cm, cd } = readInputs();
+    document.getElementById('boat-mag-val').textContent = bm.toFixed(1) + ' m/s';
+    document.getElementById('boat-dir-val').textContent = Math.round(bd) + '°';
+    document.getElementById('cur-mag-val').textContent = cm.toFixed(1) + ' m/s';
+    document.getElementById('cur-dir-val').textContent = Math.round(cd) + '°';
+  }
+
+  function compassLabel(dirDeg) {
+    const dirs = [
+      {a:0, l:'E'}, {a:45, l:'NE'}, {a:90, l:'N'}, {a:135, l:'NW'},
+      {a:180, l:'W'}, {a:225, l:'SW'}, {a:270, l:'S'}, {a:315, l:'SE'}
+    ];
+    let best = dirs[0], bestDiff = 999;
+    dirs.forEach(d => {
+      let diff = Math.abs(dirDeg - d.a);
+      if (diff > 180) diff = 360 - diff;
+      if (diff < bestDiff) { bestDiff = diff; best = d; }
+    });
+    return 'heading ' + best.l;
+  }
+
+  function animLoop() {
+    const { bm, bd, cm, cd } = readInputs();
+    const boatTarget = toVec(bm, bd);
+    const curTarget = toVec(cm, cd);
+
+    const ease = 0.18; // ~settles within a few frames, feels like ~200ms
+    boatDisp.x += (boatTarget.x - boatDisp.x) * ease;
+    boatDisp.y += (boatTarget.y - boatDisp.y) * ease;
+    curDisp.x += (curTarget.x - curDisp.x) * ease;
+    curDisp.y += (curTarget.y - curDisp.y) * ease;
+
+    // snap once very close, avoids perpetual tiny redraws being "off" numerically
+    if (Math.hypot(boatTarget.x - boatDisp.x, boatTarget.y - boatDisp.y) < 0.002) boatDisp = {...boatTarget};
+    if (Math.hypot(curTarget.x - curDisp.x, curTarget.y - curDisp.y) < 0.002) curDisp = {...curTarget};
+
+    const resX = boatDisp.x + curDisp.x;
+    const resY = boatDisp.y + curDisp.y;
+    const resMag = Math.hypot(resX, resY);
+    let resDir = (Math.atan2(resY, resX) * 180 / Math.PI + 360) % 360;
+    if (resMag < 0.01) resDir = 0;
+
+    document.getElementById('res-mag').textContent = resMag.toFixed(1);
+    document.getElementById('res-dir').textContent = Math.round(resDir);
+    document.getElementById('res-compass').textContent = resMag < 0.05 ? 'no net motion' : compassLabel(resDir);
+
+    draw(boatDisp, curDisp, {x: resX, y: resY});
+    requestAnimationFrame(animLoop);
+  }
+
+  function drawArrow(ctx, from, to, color, width) {
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(from.x, from.y);
+    ctx.lineTo(to.x, to.y);
+    ctx.stroke();
+    const ang = Math.atan2(to.y - from.y, to.x - from.x);
+    const headLen = 9 + width;
+    ctx.save();
+    ctx.translate(to.x, to.y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(-headLen, headLen * 0.55);
+    ctx.lineTo(-headLen, -headLen * 0.55);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw(boatV, curV, resV) {
+    const wrap = document.getElementById('vec-canvas');
+    const cssW = wrap.parentElement.clientWidth;
+    const cssH = 300;
+    const dpr = window.devicePixelRatio || 1;
+    wrap.width = cssW * dpr;
+    wrap.height = cssH * dpr;
+    wrap.style.height = cssH + 'px';
+    const ctx = wrap.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // scale so the largest possible combined vector fits with margin
+    const pxPerUnit = Math.min(cssW, cssH) / 34; // ~10+6 max speeds -> comfortable fit
+    const originX = cssW / 2;
+    const originY = cssH / 2 + 20;
+
+    // compass ticks
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, originY); ctx.lineTo(cssW, originY);
+    ctx.moveTo(originX, 0); ctx.lineTo(originX, cssH);
+    ctx.stroke();
+    ctx.fillStyle = '#334155';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText('N', originX, 14);
+    ctx.fillText('S', originX, cssH - 6);
+    ctx.textAlign = 'left';
+    ctx.fillText('E', cssW - 14, originY - 6);
+    ctx.textAlign = 'right';
+    ctx.fillText('W', 14, originY - 6);
+
+    const toPx = (v) => ({ x: originX + v.x * pxPerUnit, y: originY - v.y * pxPerUnit });
+
+    const O = { x: originX, y: originY };
+    const boatTip = toPx(boatV);
+    const curTip = toPx({ x: boatV.x + curV.x, y: boatV.y + curV.y });
+    const resTip = toPx(resV);
+
+    // faint result vector drawn first (thick, translucent-ish purple)
+    drawArrow(ctx, O, resTip, '#a78bfa', 4);
+
+    // boat vector (tip to tail chain)
+    drawArrow(ctx, O, boatTip, '#38bdf8', 3);
+    // current vector continues from boat's tip
+    drawArrow(ctx, boatTip, curTip, '#fb923c', 3);
+
+    // origin marker
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(O.x, O.y, 3, 0, Math.PI*2); ctx.fill();
+  }
+
+  onInput();
+  requestAnimationFrame(animLoop);
+  window.addEventListener('resize', () => {});
+</script>
+</body>
+</html>

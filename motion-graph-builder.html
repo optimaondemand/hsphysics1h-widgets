@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motion Graph Builder — Position, Velocity & Acceleration</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 14px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.05rem;
+    color: #60a5fa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #475569;
+    font-size: 0.72rem;
+    margin-bottom: 12px;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 6px 10px;
+  }
+  .ctrl-group label {
+    font-size: 0.7rem;
+    color: #9ca3af;
+    white-space: nowrap;
+  }
+  .ctrl-group select, .ctrl-group input[type="number"] {
+    background: #1f2937;
+    color: #e2e8f0;
+    border: 1px solid #4b5563;
+    border-radius: 5px;
+    padding: 3px 6px;
+    font-size: 0.75rem;
+    width: 80px;
+  }
+  .btn {
+    background: #1e40af;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: background 0.15s;
+  }
+  .btn:hover { background: #2563eb; }
+  .btn-red { background: #7f1d1d; }
+  .btn-red:hover { background: #b91c1c; }
+  .btn-green { background: #14532d; }
+  .btn-green:hover { background: #16a34a; }
+
+  /* Scenario selector */
+  .scenario-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .sc-btn {
+    background: #111827;
+    color: #9ca3af;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 0.68rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .sc-btn:hover { background: #1f2937; color: #e2e8f0; }
+  .sc-btn.active { background: #1e3a5f; color: #60a5fa; border-color: #1d4ed8; }
+
+  /* Graph area */
+  .graph-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .graph-card {
+    background: #0d1424;
+    border: 1px solid #1f2937;
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .graph-card h3 {
+    font-size: 0.72rem;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .graph-card.pos h3 { color: #60a5fa; }
+  .graph-card.vel h3 { color: #34d399; }
+  .graph-card.acc h3 { color: #f97316; }
+  canvas.graph {
+    width: 100%;
+    height: 120px;
+    display: block;
+    border-radius: 6px;
+    cursor: crosshair;
+  }
+
+  /* Animation strip */
+  .anim-panel {
+    background: #040811;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 8px;
+    margin-bottom: 10px;
+  }
+  .anim-panel h3 {
+    font-size: 0.7rem;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 6px;
+  }
+  canvas.anim { width: 100%; height: 70px; display: block; border-radius: 6px; }
+  .anim-controls {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .time-display {
+    font-size: 0.8rem;
+    color: #60a5fa;
+    font-weight: 600;
+    margin-left: auto;
+  }
+
+  /* Readout panel */
+  .readouts {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .ro-card {
+    flex: 1 1 80px;
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+  .ro-label { font-size: 0.65rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; }
+  .ro-val { font-size: 1.1rem; font-weight: 700; }
+  .ro-val.pos-col { color: #60a5fa; }
+  .ro-val.vel-col { color: #34d399; }
+  .ro-val.acc-col { color: #f97316; }
+
+  /* Info banner */
+  .info-bar {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 0.72rem;
+    color: #9ca3af;
+    line-height: 1.5;
+  }
+  .info-bar strong { color: #e2e8f0; }
+</style>
+</head>
+<body>
+
+<h1>Motion Graph Builder</h1>
+<p class="subtitle">Position · Velocity · Acceleration — all three linked</p>
+
+<!-- Scenario presets -->
+<div class="scenario-bar">
+  <button class="sc-btn active" data-sc="const-vel" onclick="loadScenario('const-vel',this)">Constant Velocity</button>
+  <button class="sc-btn" data-sc="const-acc" onclick="loadScenario('const-acc',this)">Constant Accel.</button>
+  <button class="sc-btn" data-sc="decel" onclick="loadScenario('decel',this)">Decelerating</button>
+  <button class="sc-btn" data-sc="freefall" onclick="loadScenario('freefall',this)">Free Fall</button>
+  <button class="sc-btn" data-sc="throw-up" onclick="loadScenario('throw-up',this)">Thrown Upward</button>
+  <button class="sc-btn" data-sc="stop-start" onclick="loadScenario('stop-start',this)">Stop &amp; Start</button>
+</div>
+
+<!-- Controls -->
+<div class="controls">
+  <div class="ctrl-group">
+    <label>x₀ (m)</label>
+    <input type="number" id="x0" value="0" step="1" oninput="recalcFromInputs()">
+  </div>
+  <div class="ctrl-group">
+    <label>v₀ (m/s)</label>
+    <input type="number" id="v0" value="5" step="0.5" oninput="recalcFromInputs()">
+  </div>
+  <div class="ctrl-group">
+    <label>a (m/s²)</label>
+    <input type="number" id="a0" value="0" step="0.5" oninput="recalcFromInputs()">
+  </div>
+  <div class="ctrl-group">
+    <label>t_max (s)</label>
+    <input type="number" id="tmax" value="8" step="1" min="1" max="20" oninput="recalcFromInputs()">
+  </div>
+  <button class="btn btn-green" onclick="playAnim()">▶ Play</button>
+  <button class="btn btn-red" onclick="resetAnim()">■ Reset</button>
+</div>
+
+<!-- Graphs -->
+<div class="graph-stack">
+  <div class="graph-card pos">
+    <h3>Position vs. Time (x-vs-t) — slope = velocity</h3>
+    <canvas class="graph" id="canvasX" height="120"></canvas>
+  </div>
+  <div class="graph-card vel">
+    <h3>Velocity vs. Time (v-vs-t) — slope = acceleration · area = displacement</h3>
+    <canvas class="graph" id="canvasV" height="120"></canvas>
+  </div>
+  <div class="graph-card acc">
+    <h3>Acceleration vs. Time (a-vs-t) — area = change in velocity</h3>
+    <canvas class="graph" id="canvasA" height="120"></canvas>
+  </div>
+</div>
+
+<!-- Animation strip -->
+<div class="anim-panel">
+  <h3>Object Motion</h3>
+  <canvas class="anim" id="canvasAnim" height="70"></canvas>
+  <div class="anim-controls">
+    <div class="ro-card" style="flex:0 0 auto; padding: 5px 10px;">
+      <div class="ro-label">t</div>
+      <div class="ro-val time-display" id="t-display">0.0 s</div>
+    </div>
+  </div>
+</div>
+
+<!-- Readouts -->
+<div class="readouts">
+  <div class="ro-card">
+    <div class="ro-label">Position</div>
+    <div class="ro-val pos-col" id="ro-x">0.0 m</div>
+  </div>
+  <div class="ro-card">
+    <div class="ro-label">Velocity</div>
+    <div class="ro-val vel-col" id="ro-v">5.0 m/s</div>
+  </div>
+  <div class="ro-card">
+    <div class="ro-label">Acceleration</div>
+    <div class="ro-val acc-col" id="ro-a">0.0 m/s²</div>
+  </div>
+  <div class="ro-card">
+    <div class="ro-label">Displacement</div>
+    <div class="ro-val pos-col" id="ro-dx">0.0 m</div>
+  </div>
+</div>
+
+<!-- Info -->
+<div class="info-bar">
+  <strong>How to read these graphs:</strong>
+  x-vs-t: steeper slope → faster; curve → acceleration; horizontal → at rest. &nbsp;
+  v-vs-t: slope = acceleration (flat = constant velocity); area under curve = displacement. &nbsp;
+  a-vs-t: flat horizontal line = constant acceleration; zero = constant velocity or at rest.
+</div>
+
+<script>
+  const STEPS = 500;
+  let x0 = 0, v0 = 5, a0 = 0, tMax = 8;
+  let xs = [], vs = [], as_arr = [], ts = [];
+
+  let animFrame = null, animT = 0, playing = false;
+
+  const SCENARIOS = {
+    'const-vel':  { x0: 0,  v0: 5,   a0: 0,    tmax: 8  },
+    'const-acc':  { x0: 0,  v0: 0,   a0: 2,    tmax: 8  },
+    'decel':      { x0: 0,  v0: 15,  a0: -2.5, tmax: 6  },
+    'freefall':   { x0: 80, v0: 0,   a0: -9.8, tmax: 4  },
+    'throw-up':   { x0: 0,  v0: 20,  a0: -9.8, tmax: 4.1},
+    'stop-start': { x0: 0,  v0: 8,   a0: -2,   tmax: 8  },
+  };
+
+  function loadScenario(key, btn) {
+    document.querySelectorAll('.sc-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const s = SCENARIOS[key];
+    document.getElementById('x0').value = s.x0;
+    document.getElementById('v0').value = s.v0;
+    document.getElementById('a0').value = s.a0;
+    document.getElementById('tmax').value = s.tmax;
+    recalcFromInputs();
+  }
+
+  function recalcFromInputs() {
+    x0 = parseFloat(document.getElementById('x0').value) || 0;
+    v0 = parseFloat(document.getElementById('v0').value) || 0;
+    a0 = parseFloat(document.getElementById('a0').value) || 0;
+    tMax = parseFloat(document.getElementById('tmax').value) || 8;
+    if (tMax < 0.5) tMax = 0.5;
+    recalc();
+  }
+
+  function recalc() {
+    ts = []; xs = []; vs = []; as_arr = [];
+    for (let i = 0; i <= STEPS; i++) {
+      const t = (i / STEPS) * tMax;
+      ts.push(t);
+      xs.push(x0 + v0 * t + 0.5 * a0 * t * t);
+      vs.push(v0 + a0 * t);
+      as_arr.push(a0);
+    }
+    resetAnim();
+    drawAll(0);
+  }
+
+  function drawGraph(canvasId, data, color, ylabel, tArr, tCursor) {
+    const canvas = document.getElementById(canvasId);
+    const W = canvas.offsetWidth * devicePixelRatio;
+    const H = canvas.offsetHeight * devicePixelRatio;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    const cW = canvas.offsetWidth, cH = canvas.offsetHeight;
+
+    const PAD = { l: 44, r: 14, t: 10, b: 28 };
+    const gW = cW - PAD.l - PAD.r;
+    const gH = cH - PAD.t - PAD.b;
+
+    // Background
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, cW, cH);
+
+    const minY = Math.min(...data), maxY = Math.max(...data);
+    const spread = maxY - minY || 1;
+    const padY = spread * 0.15;
+    const lo = minY - padY, hi = maxY + padY;
+
+    function px(t) { return PAD.l + (t / tMax) * gW; }
+    function py(y) { return PAD.t + gH - ((y - lo) / (hi - lo)) * gH; }
+
+    // Grid lines
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 0.5;
+    for (let i = 0; i <= 4; i++) {
+      const y = lo + (i / 4) * (hi - lo);
+      ctx.beginPath(); ctx.moveTo(PAD.l, py(y)); ctx.lineTo(PAD.l + gW, py(y)); ctx.stroke();
+    }
+    for (let i = 0; i <= 8; i++) {
+      const t = (i / 8) * tMax;
+      ctx.beginPath(); ctx.moveTo(px(t), PAD.t); ctx.lineTo(px(t), PAD.t + gH); ctx.stroke();
+    }
+
+    // Zero axis
+    if (lo < 0 && hi > 0) {
+      ctx.strokeStyle = '#374151';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(PAD.l, py(0)); ctx.lineTo(PAD.l + gW, py(0)); ctx.stroke();
+    }
+
+    // Axis labels
+    ctx.fillStyle = '#4b5563';
+    ctx.font = '9px Segoe UI';
+    ctx.textAlign = 'right';
+    [lo, (lo+hi)/2, hi].forEach(y => {
+      ctx.fillText(y.toFixed(1), PAD.l - 3, py(y) + 3);
+    });
+    ctx.textAlign = 'center';
+    [0, tMax/2, tMax].forEach(t => {
+      ctx.fillText(t.toFixed(1) + 's', px(t), PAD.t + gH + 14);
+    });
+
+    // Shaded area under curve (for velocity graph showing displacement)
+    if (canvasId === 'canvasV') {
+      ctx.fillStyle = 'rgba(52,211,153,0.08)';
+      ctx.beginPath();
+      ctx.moveTo(px(tArr[0]), py(0));
+      data.forEach((y, i) => ctx.lineTo(px(tArr[i]), py(y)));
+      ctx.lineTo(px(tArr[tArr.length-1]), py(0));
+      ctx.closePath(); ctx.fill();
+    }
+
+    // Main curve
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    data.forEach((y, i) => {
+      if (i === 0) ctx.moveTo(px(tArr[i]), py(y));
+      else ctx.lineTo(px(tArr[i]), py(y));
+    });
+    ctx.stroke();
+
+    // Cursor vertical line
+    if (tCursor !== undefined) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([3,3]);
+      ctx.beginPath(); ctx.moveTo(px(tCursor), PAD.t); ctx.lineTo(px(tCursor), PAD.t + gH); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Cursor dot
+      const idx = Math.round((tCursor / tMax) * STEPS);
+      const yVal = data[Math.min(idx, data.length-1)];
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(px(tCursor), py(yVal), 5, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawAnim(t) {
+    const canvas = document.getElementById('canvasAnim');
+    const W = canvas.offsetWidth * devicePixelRatio;
+    const H = canvas.offsetHeight * devicePixelRatio;
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(devicePixelRatio, devicePixelRatio);
+    const cW = canvas.offsetWidth, cH = canvas.offsetHeight;
+
+    ctx.fillStyle = '#040811';
+    ctx.fillRect(0, 0, cW, cH);
+
+    // Track line
+    ctx.strokeStyle = '#1f2937';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(20, cH/2); ctx.lineTo(cW-20, cH/2); ctx.stroke();
+
+    // Tick marks
+    const nTicks = 10;
+    ctx.strokeStyle = '#374151';
+    ctx.lineWidth = 0.8;
+    for (let i = 0; i <= nTicks; i++) {
+      const x = 20 + (i / nTicks) * (cW - 40);
+      ctx.beginPath(); ctx.moveTo(x, cH/2 - 5); ctx.lineTo(x, cH/2 + 5); ctx.stroke();
+    }
+
+    // Current position
+    const idx = Math.round((t / tMax) * STEPS);
+    const xPos = xs[Math.min(idx, xs.length-1)];
+    const vCur = vs[Math.min(idx, vs.length-1)];
+    const xMin = Math.min(...xs), xMax = Math.max(...xs);
+    const xRange = xMax - xMin || 1;
+    const xScreen = 20 + ((xPos - xMin) / xRange) * (cW - 40);
+
+    // Trail
+    ctx.strokeStyle = 'rgba(96,165,250,0.15)';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let i = 0; i <= idx && i < xs.length; i++) {
+      const sx = 20 + ((xs[i] - xMin) / xRange) * (cW - 40);
+      if (i === 0) ctx.moveTo(sx, cH/2);
+      else ctx.lineTo(sx, cH/2);
+    }
+    ctx.stroke();
+
+    // Object (blue circle)
+    const g = ctx.createRadialGradient(xScreen, cH/2, 0, xScreen, cH/2, 14);
+    g.addColorStop(0, '#93c5fd');
+    g.addColorStop(1, '#1d4ed8');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(xScreen, cH/2, 13, 0, Math.PI*2); ctx.fill();
+
+    // Velocity arrow
+    const arrowScale = 3.5;
+    const arrowLen = vCur * arrowScale;
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(xScreen, cH/2);
+    ctx.lineTo(Math.max(20, Math.min(cW-20, xScreen + arrowLen)), cH/2 - 16);
+    ctx.stroke();
+
+    // Labels
+    ctx.fillStyle = '#60a5fa';
+    ctx.font = '10px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillText(xPos.toFixed(1) + ' m', xScreen, cH/2 + 26);
+  }
+
+  function drawAll(t) {
+    const tCur = Math.min(t, tMax);
+    drawGraph('canvasX', xs, '#60a5fa', 'x (m)', ts, tCur);
+    drawGraph('canvasV', vs, '#34d399', 'v (m/s)', ts, tCur);
+    drawGraph('canvasA', as_arr, '#f97316', 'a (m/s²)', ts, tCur);
+    drawAnim(tCur);
+
+    const idx = Math.round((tCur / tMax) * STEPS);
+    const xVal = xs[Math.min(idx, xs.length-1)] || 0;
+    const vVal = vs[Math.min(idx, vs.length-1)] || 0;
+    document.getElementById('ro-x').textContent = xVal.toFixed(1) + ' m';
+    document.getElementById('ro-v').textContent = vVal.toFixed(1) + ' m/s';
+    document.getElementById('ro-a').textContent = a0.toFixed(1) + ' m/s²';
+    document.getElementById('ro-dx').textContent = (xVal - x0).toFixed(1) + ' m';
+    document.getElementById('t-display').textContent = tCur.toFixed(1) + ' s';
+  }
+
+  function playAnim() {
+    if (playing) return;
+    playing = true;
+    const duration = tMax * 600; // 600ms per second of physics time
+    const start = performance.now();
+    function step(now) {
+      const elapsed = now - start;
+      animT = (elapsed / duration) * tMax;
+      if (animT >= tMax) { animT = tMax; playing = false; drawAll(animT); return; }
+      drawAll(animT);
+      animFrame = requestAnimationFrame(step);
+    }
+    animFrame = requestAnimationFrame(step);
+  }
+
+  function resetAnim() {
+    playing = false;
+    if (animFrame) cancelAnimationFrame(animFrame);
+    animT = 0;
+    drawAll(0);
+  }
+
+  // Redraw on resize
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => drawAll(animT), 80);
+  });
+
+  // Initial render
+  recalc();
+</script>
+</body>
+</html>

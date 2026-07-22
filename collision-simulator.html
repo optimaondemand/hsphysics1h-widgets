@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Collision Simulator — Momentum vs. Kinetic Energy</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #475569;
+    font-size: 0.75rem;
+    margin-bottom: 14px;
+  }
+  .track-wrap {
+    background: #0a1120;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 14px;
+  }
+  canvas#track { display: block; width: 100%; height: 150px; border-radius: 6px; }
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .cart-panel {
+    flex: 1 1 220px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+  }
+  .cart-panel h2 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .panel-a h2 { color: #38bdf8; }
+  .panel-b h2 { color: #fb923c; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .slider-row label {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    width: 58px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; }
+  .panel-a input[type="range"] { accent-color: #38bdf8; }
+  .panel-b input[type="range"] { accent-color: #fb923c; }
+  .slider-val {
+    font-size: 0.8rem;
+    font-weight: 700;
+    min-width: 66px;
+    text-align: right;
+  }
+  .panel-a .slider-val { color: #7dd3fc; }
+  .panel-b .slider-val { color: #fdba74; }
+
+  .run-panel {
+    flex: 1 1 220px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #4c3190;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .run-panel h2 {
+    font-size: 0.78rem;
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .toggle-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .toggle-btn {
+    flex: 1;
+    background: #0f172a;
+    border: 1px solid #374151;
+    border-radius: 6px;
+    color: #9ca3af;
+    padding: 8px 6px;
+    font-size: 0.75rem;
+    font-family: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .toggle-btn.active {
+    background: #4c1d95;
+    border-color: #a78bfa;
+    color: #e9d5ff;
+  }
+  .btn-row {
+    display: flex;
+    gap: 8px;
+  }
+  button.action {
+    flex: 1;
+    font-family: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.1s, opacity 0.15s;
+  }
+  button.action:active { transform: scale(0.97); }
+  button.action:disabled { opacity: 0.4; cursor: not-allowed; }
+  #run-btn { background: linear-gradient(180deg, #a78bfa, #7c3aed); color: #fff; }
+  #reset-btn { background: #1f2937; color: #9ca3af; border: 1px solid #374151; }
+
+  .ledger {
+    background: #111827;
+    border: 1px solid #374151;
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+  }
+  .ledger h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  table.ledger-table {
+    width: 100%;
+    min-width: 420px;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+  .ledger-table th {
+    text-align: right;
+    color: #9ca3af;
+    font-weight: 500;
+    padding: 6px 8px;
+    border-bottom: 1px solid #374151;
+  }
+  .ledger-table th:first-child { text-align: left; }
+  .ledger-table td {
+    text-align: right;
+    padding: 7px 8px;
+    color: #e2e8f0;
+    border-bottom: 1px solid #1f2937;
+    font-variant-numeric: tabular-nums;
+  }
+  .ledger-table td:first-child { text-align: left; color: #94a3b8; }
+  .ledger-table tr.total-row td { font-weight: 800; }
+  .conserved { color: #34d399; }
+  .deficit { color: #f87171; }
+  .neutral { color: #c4b5fd; }
+
+  .status-note {
+    text-align: center;
+    font-size: 0.78rem;
+    color: #94a3b8;
+    padding: 10px;
+    background: #0d1424;
+    border-radius: 8px;
+    border: 1px dashed #374151;
+  }
+  .status-note b { color: #c4b5fd; }
+</style>
+</head>
+<body>
+<h1>Collision Simulator</h1>
+<p class="subtitle">Momentum Is Always Conserved &nbsp;·&nbsp; Kinetic Energy Isn't</p>
+
+<div class="track-wrap">
+  <canvas id="track"></canvas>
+</div>
+
+<div class="controls">
+  <div class="cart-panel panel-a">
+    <h2>Cart A</h2>
+    <div class="slider-row">
+      <label>Mass</label>
+      <input type="range" id="massA" min="1" max="10" step="0.5" value="2" oninput="onSliderChange()">
+      <span class="slider-val" id="massA-val">2.0 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Velocity</label>
+      <input type="range" id="velA" min="-5" max="5" step="0.5" value="4" oninput="onSliderChange()">
+      <span class="slider-val" id="velA-val">4.0 m/s</span>
+    </div>
+  </div>
+
+  <div class="cart-panel panel-b">
+    <h2>Cart B</h2>
+    <div class="slider-row">
+      <label>Mass</label>
+      <input type="range" id="massB" min="1" max="10" step="0.5" value="4" oninput="onSliderChange()">
+      <span class="slider-val" id="massB-val">4.0 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Velocity</label>
+      <input type="range" id="velB" min="-5" max="5" step="0.5" value="0" oninput="onSliderChange()">
+      <span class="slider-val" id="velB-val">0.0 m/s</span>
+    </div>
+  </div>
+
+  <div class="run-panel">
+    <h2>Collision Type</h2>
+    <div class="toggle-row">
+      <button class="toggle-btn active" id="btn-elastic" onclick="setType('elastic')">Elastic</button>
+      <button class="toggle-btn" id="btn-inelastic" onclick="setType('inelastic')">Perfectly Inelastic</button>
+    </div>
+    <div class="btn-row">
+      <button class="action" id="run-btn" onclick="runCollision()">Collide!</button>
+      <button class="action" id="reset-btn" onclick="resetSim()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<div class="ledger">
+  <h2>Momentum &amp; Kinetic Energy Ledger</h2>
+  <table class="ledger-table">
+    <tr><th>Quantity</th><th>Before</th><th>After</th></tr>
+    <tr><td>Momentum, Cart A</td><td id="pA-before">—</td><td id="pA-after">—</td></tr>
+    <tr><td>Momentum, Cart B</td><td id="pB-before">—</td><td id="pB-after">—</td></tr>
+    <tr class="total-row"><td>Total Momentum</td><td id="pT-before">—</td><td id="pT-after">—</td></tr>
+    <tr><td>Kinetic Energy, Cart A</td><td id="keA-before">—</td><td id="keA-after">—</td></tr>
+    <tr><td>Kinetic Energy, Cart B</td><td id="keB-before">—</td><td id="keB-after">—</td></tr>
+    <tr class="total-row"><td>Total Kinetic Energy</td><td id="keT-before">—</td><td id="keT-after">—</td></tr>
+  </table>
+</div>
+
+<div class="status-note" id="status-note">
+  Press <b>Collide!</b> to run the simulation. Momentum always balances before and after. Watch what happens to kinetic energy when the collision is <b>perfectly inelastic</b>.
+</div>
+
+<script>
+  const canvas = document.getElementById('track');
+  let W = 0, H = 150;
+  let collisionType = 'elastic';
+
+  let massA = 2, velA = 4, massB = 4, velB = 0;
+  let dispHalfA = 0, dispHalfB = 0, targetHalfA = 0, targetHalfB = 0;
+
+  const TRACK_M = 12;
+  const START_A = 1.5;
+  const START_B = TRACK_M - 1.5;
+  const ANIM_MS = 3600;
+
+  let animating = false;
+  let animStart = 0;
+  let simResult = null; // { hasCollision, tCollide, v1p, v2p, xA_c, xB_c, Ttotal }
+  let posAm = START_A, posBm = START_B; // current meter positions for drawing
+  let merged = false;
+
+  function halfWidthFor(m) { return 0.35 + m * 0.055; }
+
+  function resize() { W = canvas.offsetWidth; canvas.width = W; canvas.height = H; }
+
+  function mToPx(m) { return (m / TRACK_M) * W; }
+
+  function fmt(n) { return (Math.abs(n) < 0.005 ? 0 : n).toFixed(2); }
+
+  function readSliders() {
+    massA = parseFloat(document.getElementById('massA').value);
+    velA = parseFloat(document.getElementById('velA').value);
+    massB = parseFloat(document.getElementById('massB').value);
+    velB = parseFloat(document.getElementById('velB').value);
+    document.getElementById('massA-val').textContent = massA.toFixed(1) + ' kg';
+    document.getElementById('velA-val').textContent = velA.toFixed(1) + ' m/s';
+    document.getElementById('massB-val').textContent = massB.toFixed(1) + ' kg';
+    document.getElementById('velB-val').textContent = velB.toFixed(1) + ' m/s';
+    targetHalfA = halfWidthFor(massA);
+    targetHalfB = halfWidthFor(massB);
+  }
+
+  function updateBeforeLedger() {
+    const pA = massA * velA, pB = massB * velB, pT = pA + pB;
+    const keA = 0.5 * massA * velA * velA, keB = 0.5 * massB * velB * velB, keT = keA + keB;
+    document.getElementById('pA-before').textContent = fmt(pA) + ' kg·m/s';
+    document.getElementById('pB-before').textContent = fmt(pB) + ' kg·m/s';
+    document.getElementById('pT-before').textContent = fmt(pT) + ' kg·m/s';
+    document.getElementById('keA-before').textContent = fmt(keA) + ' J';
+    document.getElementById('keB-before').textContent = fmt(keB) + ' J';
+    document.getElementById('keT-before').textContent = fmt(keT) + ' J';
+  }
+
+  function clearAfterLedger() {
+    ['pA-after','pB-after','pT-after','keA-after','keB-after','keT-after'].forEach(id => {
+      const el = document.getElementById(id);
+      el.textContent = '—';
+      el.className = '';
+    });
+  }
+
+  function onSliderChange() {
+    readSliders();
+    updateBeforeLedger();
+    if (animating || simResult) resetSim(true);
+  }
+
+  function setType(type) {
+    collisionType = type;
+    document.getElementById('btn-elastic').classList.toggle('active', type === 'elastic');
+    document.getElementById('btn-inelastic').classList.toggle('active', type === 'inelastic');
+    if (animating || simResult) resetSim(true);
+  }
+
+  function resetSim(silent) {
+    animating = false;
+    simResult = null;
+    merged = false;
+    posAm = START_A; posBm = START_B;
+    clearAfterLedger();
+    document.getElementById('run-btn').disabled = false;
+    document.getElementById('status-note').innerHTML = 'Press <b>Collide!</b> to run the simulation. Momentum always balances before and after. Watch what happens to kinetic energy when the collision is <b>perfectly inelastic</b>.';
+  }
+
+  function runCollision() {
+    if (animating) return;
+    const halfA = halfWidthFor(massA), halfB = halfWidthFor(massB);
+    const gap0 = (START_B - halfB) - (START_A + halfA);
+    const closing = velA - velB;
+
+    let hasCollision = closing > 0.001 && gap0 > 0;
+    let tCollide = hasCollision ? gap0 / closing : null;
+    let v1p = velA, v2p = velB, xA_c = null, xB_c = null;
+
+    if (hasCollision) {
+      xA_c = START_A + velA * tCollide;
+      xB_c = START_B + velB * tCollide;
+      if (collisionType === 'elastic') {
+        v1p = ((massA - massB) * velA + 2 * massB * velB) / (massA + massB);
+        v2p = ((massB - massA) * velB + 2 * massA * velA) / (massA + massB);
+      } else {
+        const vf = (massA * velA + massB * velB) / (massA + massB);
+        v1p = vf; v2p = vf;
+      }
+    }
+
+    const Ttotal = hasCollision ? tCollide + 1.6 : 3.2;
+    simResult = { hasCollision, tCollide, v1p, v2p, xA_c, xB_c, Ttotal, halfA, halfB };
+
+    animating = true;
+    animStart = performance.now();
+    document.getElementById('run-btn').disabled = true;
+
+    if (!hasCollision) {
+      document.getElementById('status-note').innerHTML = 'No collision occurs — <b>Cart A never catches up to Cart B</b> at these speeds. Momentum and kinetic energy stay unchanged.';
+      clearAfterLedger();
+    }
+
+    requestAnimationFrame(animTick);
+  }
+
+  function animTick(now) {
+    if (!animating) return;
+    const elapsedReal = now - animStart;
+    const t = Math.min(elapsedReal / ANIM_MS, 1);
+    const physicsT = t * simResult.Ttotal;
+
+    if (!simResult.hasCollision) {
+      posAm = START_A + velA * physicsT;
+      posBm = START_B + velB * physicsT;
+    } else if (physicsT <= simResult.tCollide) {
+      posAm = START_A + velA * physicsT;
+      posBm = START_B + velB * physicsT;
+      merged = false;
+    } else {
+      const dt = physicsT - simResult.tCollide;
+      if (collisionType === 'inelastic') {
+        merged = true;
+        posAm = simResult.xA_c + simResult.v1p * dt;
+        posBm = simResult.xB_c + simResult.v2p * dt;
+      } else {
+        merged = false;
+        posAm = simResult.xA_c + simResult.v1p * dt;
+        posBm = simResult.xB_c + simResult.v2p * dt;
+      }
+    }
+
+    draw();
+
+    if (t >= 1) {
+      animating = false;
+      document.getElementById('run-btn').disabled = false;
+      if (simResult.hasCollision) populateAfterLedger();
+    } else {
+      requestAnimationFrame(animTick);
+    }
+  }
+
+  function populateAfterLedger() {
+    const pA0 = massA * velA, pB0 = massB * velB, pT0 = pA0 + pB0;
+    const keA0 = 0.5 * massA * velA * velA, keB0 = 0.5 * massB * velB * velB, keT0 = keA0 + keB0;
+
+    const v1p = simResult.v1p, v2p = simResult.v2p;
+    const pA1 = massA * v1p, pB1 = massB * v2p, pT1 = pA1 + pB1;
+    const keA1 = 0.5 * massA * v1p * v1p, keB1 = 0.5 * massB * v2p * v2p, keT1 = keA1 + keB1;
+
+    document.getElementById('pA-after').textContent = fmt(pA1) + ' kg·m/s';
+    document.getElementById('pB-after').textContent = fmt(pB1) + ' kg·m/s';
+    document.getElementById('pT-after').textContent = fmt(pT1) + ' kg·m/s';
+    document.getElementById('pT-after').className = 'neutral';
+    document.getElementById('pT-before').className = 'neutral';
+    document.getElementById('keA-after').textContent = fmt(keA1) + ' J';
+    document.getElementById('keB-after').textContent = fmt(keB1) + ' J';
+    document.getElementById('keT-after').textContent = fmt(keT1) + ' J';
+
+    const keLost = keT0 - keT1;
+    if (collisionType === 'elastic') {
+      document.getElementById('keT-after').className = 'conserved';
+      document.getElementById('status-note').innerHTML = 'Momentum: <b>' + fmt(pT0) + ' → ' + fmt(pT1) + ' kg·m/s</b> (conserved). Kinetic energy: <b>' + fmt(keT0) + ' → ' + fmt(keT1) + ' J</b> — also conserved. That is what makes a collision <b>elastic</b>.';
+    } else {
+      document.getElementById('keT-after').className = 'deficit';
+      document.getElementById('status-note').innerHTML = 'Momentum: <b>' + fmt(pT0) + ' → ' + fmt(pT1) + ' kg·m/s</b> (still conserved). But kinetic energy dropped: <b>' + fmt(keT0) + ' → ' + fmt(keT1) + ' J</b> — <b>' + fmt(keLost) + ' J was lost</b> to heat and deformation as the carts stuck together.';
+    }
+  }
+
+  function draw() {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0e1c33');
+    g.addColorStop(1, '#0a1120');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    const cy = H / 2 + 20;
+    // track line
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(10, cy + 22);
+    ctx.lineTo(W - 10, cy + 22);
+    ctx.stroke();
+    // tick marks
+    ctx.strokeStyle = 'rgba(148,163,184,0.25)';
+    ctx.lineWidth = 1;
+    for (let m = 0; m <= TRACK_M; m++) {
+      const x = mToPx(m);
+      ctx.beginPath(); ctx.moveTo(x, cy + 18); ctx.lineTo(x, cy + 26); ctx.stroke();
+    }
+
+    dispHalfA += (targetHalfA - dispHalfA) * 0.25;
+    dispHalfB += (targetHalfB - dispHalfB) * 0.25;
+
+    const halfApx = (mToPx(dispHalfA * 2)) / 2;
+    const halfBpx = (mToPx(dispHalfB * 2)) / 2;
+    const xA = mToPx(posAm);
+    const xB = mToPx(posBm);
+    const cartH = 32;
+
+    // Cart A
+    const cartAOpacity = (merged && collisionType === 'inelastic') ? 1 : 1;
+    ctx.fillStyle = '#0284c7';
+    roundRect(ctx, xA - halfApx, cy - cartH / 2, halfApx * 2, cartH, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#7dd3fc';
+    ctx.lineWidth = 2;
+    roundRect(ctx, xA - halfApx, cy - cartH / 2, halfApx * 2, cartH, 6);
+    ctx.stroke();
+
+    // Cart B
+    ctx.fillStyle = '#ea580c';
+    roundRect(ctx, xB - halfBpx, cy - cartH / 2, halfBpx * 2, cartH, 6);
+    ctx.fill();
+    ctx.strokeStyle = '#fdba74';
+    ctx.lineWidth = 2;
+    roundRect(ctx, xB - halfBpx, cy - cartH / 2, halfBpx * 2, cartH, 6);
+    ctx.stroke();
+
+    // labels
+    ctx.font = 'bold 11px Segoe UI';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillText('A', xA, cy + 4);
+    ctx.fillStyle = '#ffedd5';
+    ctx.fillText('B', xB, cy + 4);
+
+    // velocity arrows (only when not mid-post-collision-merge, or always show current velocity)
+    if (!animating) {
+      drawVelArrow(ctx, xA, cy - cartH / 2 - 10, velA, '#7dd3fc');
+      drawVelArrow(ctx, xB, cy - cartH / 2 - 10, velB, '#fdba74');
+    }
+  }
+
+  function drawVelArrow(ctx, x, y, v, color) {
+    if (Math.abs(v) < 0.05) return;
+    const len = Math.max(10, Math.min(40, Math.abs(v) * 8));
+    const dir = v > 0 ? 1 : -1;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + dir * len, y);
+    ctx.stroke();
+    const headLen = 6;
+    ctx.beginPath();
+    ctx.moveTo(x + dir * len, y);
+    ctx.lineTo(x + dir * len - dir * headLen, y - headLen / 2);
+    ctx.lineTo(x + dir * len - dir * headLen, y + headLen / 2);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function idleLoop() {
+    if (!animating) draw();
+    requestAnimationFrame(idleLoop);
+  }
+
+  window.addEventListener('resize', resize);
+
+  resize();
+  readSliders();
+  dispHalfA = targetHalfA; dispHalfB = targetHalfB;
+  updateBeforeLedger();
+  requestAnimationFrame(idleLoop);
+</script>
+</body>
+</html>

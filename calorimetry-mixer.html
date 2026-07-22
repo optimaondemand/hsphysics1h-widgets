@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calorimetry Mixer — Q_lost = Q_gained</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #080c1a;
+    color: #e2e8f0;
+    padding: 16px;
+    min-height: 100vh;
+  }
+  h1 {
+    font-size: 1.1rem;
+    color: #a78bfa;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 3px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 0.75rem;
+    margin-bottom: 12px;
+  }
+  .equation {
+    text-align: center;
+    font-size: 1rem;
+    color: #c4b5fd;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 8px;
+    padding: 8px;
+    margin-bottom: 14px;
+  }
+  .panels {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .sub-panel {
+    flex: 1 1 260px;
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+  }
+  .sub-panel h2 {
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .panel-a h2 { color: #38bdf8; }
+  .panel-b h2 { color: #fb923c; }
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .preset-btn {
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: #9ca3af;
+    font-size: 0.68rem;
+    padding: 5px 9px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+  .panel-a .preset-btn.active { background: #0c4a6e; border-color: #38bdf8; color: #7dd3fc; }
+  .panel-b .preset-btn.active { background: #7c2d12; border-color: #fb923c; color: #fdba74; }
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .slider-row label {
+    font-size: 0.72rem;
+    color: #9ca3af;
+    width: 60px;
+    flex-shrink: 0;
+  }
+  input[type="range"] { flex: 1; min-width: 0; }
+  .panel-a input[type="range"] { accent-color: #38bdf8; }
+  .panel-b input[type="range"] { accent-color: #fb923c; }
+  .slider-val {
+    font-size: 0.78rem;
+    font-weight: 600;
+    min-width: 78px;
+    text-align: right;
+  }
+  .panel-a .slider-val { color: #7dd3fc; }
+  .panel-b .slider-val { color: #fdba74; }
+  .c-readout {
+    font-size: 0.72rem;
+    color: #6b7280;
+    margin-top: 6px;
+    border-top: 1px solid #1f2937;
+    padding-top: 8px;
+  }
+  .c-readout b { color: #d1d5db; }
+
+  .thermo-section {
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 16px;
+    margin-bottom: 14px;
+  }
+  .thermo-section h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .thermo-stage {
+    position: relative;
+    height: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 50px;
+    margin: 0 auto 10px;
+  }
+  .thermo-col { display: flex; flex-direction: column; align-items: center; }
+  .thermo-tube {
+    width: 28px;
+    height: 200px;
+    background: #1f2937;
+    border-radius: 14px;
+    border: 1px solid #374151;
+    position: relative;
+    overflow: hidden;
+  }
+  .thermo-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 40px;
+    border-radius: 0 0 13px 13px;
+    transition: height 0.7s ease;
+  }
+  .thermo-fill.no-anim { transition: none; }
+  .fill-a { background: linear-gradient(#7dd3fc, #0284c7); }
+  .fill-b { background: linear-gradient(#fdba74, #ea580c); }
+  .thermo-label {
+    margin-top: 6px;
+    font-size: 0.7rem;
+    color: #9ca3af;
+    text-align: center;
+  }
+  .tf-line {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    height: 0;
+    border-top: 2px dashed #a78bfa;
+    bottom: 40px;
+    transition: bottom 0.7s ease;
+  }
+  .tf-line-label {
+    position: absolute;
+    right: 0;
+    top: -16px;
+    font-size: 0.68rem;
+    color: #a78bfa;
+    font-weight: 700;
+  }
+  .result-main {
+    text-align: center;
+    background: #1a1040;
+    border: 1px solid #4c3190;
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .result-label {
+    font-size: 0.72rem;
+    color: #a78bfa;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .result-val {
+    font-size: 2.2rem;
+    font-weight: 800;
+    color: #c4b5fd;
+    line-height: 1;
+  }
+  .result-unit { font-size: 0.9rem; color: #8b5cf6; margin-left: 4px; }
+  .result-sub { font-size: 0.78rem; color: #a78bfa; margin-top: 6px; }
+
+  .capacity-section {
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .capacity-section h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .cap-bar-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cap-bar-label { font-size: 0.72rem; width: 76px; flex-shrink: 0; }
+  .cap-bar-track { flex: 1; background: #1f2937; border-radius: 6px; height: 16px; overflow: hidden; }
+  .cap-bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s ease; }
+  .cap-bar-fill.a { background: #38bdf8; }
+  .cap-bar-fill.b { background: #fb923c; }
+  .cap-bar-val { font-size: 0.72rem; width: 90px; text-align: right; color: #d1d5db; }
+  .cap-note { font-size: 0.78rem; color: #9ca3af; margin-top: 6px; line-height: 1.4; }
+
+  .steps-section {
+    background: #111827;
+    border-radius: 10px;
+    border: 1px solid #374151;
+    padding: 14px;
+  }
+  .steps-section h2 {
+    font-size: 0.78rem;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    margin-bottom: 10px;
+  }
+  .step-line {
+    font-size: 0.78rem;
+    color: #d1d5db;
+    font-family: 'Consolas', monospace;
+    margin-bottom: 6px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .step-line.check { color: #86efac; font-family: 'Segoe UI', sans-serif; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>Calorimetry Mixer</h1>
+<p class="subtitle">Two substances mix. Heat lost by the hotter one equals heat gained by the cooler one.</p>
+<div class="equation">m&#8321;c&#8321;(T&#8321; &minus; T<sub>f</sub>) = m&#8322;c&#8322;(T<sub>f</sub> &minus; T&#8322;)</div>
+
+<div class="panels">
+  <div class="sub-panel panel-a">
+    <h2>Substance A</h2>
+    <div class="preset-row" id="preset-row-a"></div>
+    <div class="slider-row">
+      <label>Mass</label>
+      <input type="range" id="mass-a" min="0.1" max="5" step="0.1" value="1.0" oninput="update(true)">
+      <span class="slider-val" id="mass-a-val">1.0 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Init. Temp</label>
+      <input type="range" id="temp-a" min="-10" max="150" step="1" value="80" oninput="update(true)">
+      <span class="slider-val" id="temp-a-val">80&deg;C</span>
+    </div>
+    <div class="c-readout">c = <b id="c-a-val">4186</b> J/(kg&middot;&deg;C) &nbsp;&middot;&nbsp; C = m&times;c = <b id="cap-a-val">4186</b> J/&deg;C</div>
+  </div>
+
+  <div class="sub-panel panel-b">
+    <h2>Substance B</h2>
+    <div class="preset-row" id="preset-row-b"></div>
+    <div class="slider-row">
+      <label>Mass</label>
+      <input type="range" id="mass-b" min="0.1" max="5" step="0.1" value="0.5" oninput="update(true)">
+      <span class="slider-val" id="mass-b-val">0.5 kg</span>
+    </div>
+    <div class="slider-row">
+      <label>Init. Temp</label>
+      <input type="range" id="temp-b" min="-10" max="150" step="1" value="20" oninput="update(true)">
+      <span class="slider-val" id="temp-b-val">20&deg;C</span>
+    </div>
+    <div class="c-readout">c = <b id="c-b-val">900</b> J/(kg&middot;&deg;C) &nbsp;&middot;&nbsp; C = m&times;c = <b id="cap-b-val">450</b> J/&deg;C</div>
+  </div>
+</div>
+
+<div class="thermo-section">
+  <h2>Watch Them Meet at T<sub>f</sub></h2>
+  <div class="thermo-stage">
+    <div class="tf-line" id="tf-line"><span class="tf-line-label" id="tf-line-label">T&#8320;f</span></div>
+    <div class="thermo-col">
+      <div class="thermo-tube"><div class="thermo-fill fill-a" id="fill-a"></div></div>
+      <div class="thermo-label">A</div>
+    </div>
+    <div class="thermo-col">
+      <div class="thermo-tube"><div class="thermo-fill fill-b" id="fill-b"></div></div>
+      <div class="thermo-label">B</div>
+    </div>
+  </div>
+  <div class="result-main">
+    <div class="result-label">Equilibrium Final Temperature</div>
+    <div class="result-val"><span id="tf-main">51.3</span><span class="result-unit">&deg;C</span></div>
+    <div class="result-sub" id="tf-sub"></div>
+  </div>
+</div>
+
+<div class="capacity-section">
+  <h2>Heat Capacity Tug-of-War (C = m &times; c)</h2>
+  <div class="cap-bar-row">
+    <div class="cap-bar-label">A</div>
+    <div class="cap-bar-track"><div class="cap-bar-fill a" id="cap-bar-a" style="width:50%"></div></div>
+    <div class="cap-bar-val" id="cap-bar-a-val">4186 J/&deg;C</div>
+  </div>
+  <div class="cap-bar-row">
+    <div class="cap-bar-label">B</div>
+    <div class="cap-bar-track"><div class="cap-bar-fill b" id="cap-bar-b" style="width:11%"></div></div>
+    <div class="cap-bar-val" id="cap-bar-b-val">450 J/&deg;C</div>
+  </div>
+  <div class="cap-note" id="cap-note"></div>
+</div>
+
+<br>
+
+<div class="steps-section">
+  <h2>Why T<sub>f</sub> Lands Where It Does</h2>
+  <div class="step-line" id="step1"></div>
+  <div class="step-line" id="step2"></div>
+  <div class="step-line check" id="step3"></div>
+</div>
+
+<script>
+  const PRESETS = [
+    { name: 'Water', c: 4186 },
+    { name: 'Aluminum', c: 900 },
+    { name: 'Steel/Iron', c: 490 },
+    { name: 'Copper', c: 385 },
+    { name: 'Lead', c: 130 }
+  ];
+
+  const state = { cA: 4186, cB: 900 };
+
+  function buildPresetRow(rowId, which) {
+    const row = document.getElementById(rowId);
+    row.innerHTML = PRESETS.map((p, i) =>
+      `<button class="preset-btn" data-c="${p.c}" onclick="setPreset('${which}', ${p.c}, this)">${p.name}</button>`
+    ).join('');
+    // mark default active
+    const defaultC = which === 'a' ? 4186 : 900;
+    [...row.children].forEach(btn => {
+      if (parseFloat(btn.dataset.c) === defaultC) btn.classList.add('active');
+    });
+  }
+  buildPresetRow('preset-row-a', 'a');
+  buildPresetRow('preset-row-b', 'b');
+
+  function setPreset(which, c, btnEl) {
+    if (which === 'a') state.cA = c; else state.cB = c;
+    const row = btnEl.parentElement;
+    [...row.children].forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+    update(true);
+  }
+
+  const SCALE_MIN = -10, SCALE_MAX = 150, TUBE_H = 200;
+  function heightPx(t) {
+    const frac = (t - SCALE_MIN) / (SCALE_MAX - SCALE_MIN);
+    return Math.max(4, Math.min(TUBE_H, frac * TUBE_H));
+  }
+
+  function fmt(n, d) { return n.toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d }); }
+
+  function update(animateMix) {
+    const mA = parseFloat(document.getElementById('mass-a').value);
+    const mB = parseFloat(document.getElementById('mass-b').value);
+    const tA = parseFloat(document.getElementById('temp-a').value);
+    const tB = parseFloat(document.getElementById('temp-b').value);
+    const cA = state.cA, cB = state.cB;
+
+    document.getElementById('mass-a-val').textContent = mA.toFixed(1) + ' kg';
+    document.getElementById('mass-b-val').textContent = mB.toFixed(1) + ' kg';
+    document.getElementById('temp-a-val').textContent = tA.toFixed(0) + '°C';
+    document.getElementById('temp-b-val').textContent = tB.toFixed(0) + '°C';
+    document.getElementById('c-a-val').textContent = cA;
+    document.getElementById('c-b-val').textContent = cB;
+
+    const CA = mA * cA, CB = mB * cB;
+    document.getElementById('cap-a-val').textContent = Math.round(CA).toLocaleString();
+    document.getElementById('cap-b-val').textContent = Math.round(CB).toLocaleString();
+
+    const Tf = (CA * tA + CB * tB) / (CA + CB);
+
+    document.getElementById('tf-main').textContent = Tf.toFixed(1);
+
+    // Thermometer animation: snap to starting temps, then glide to Tf
+    const fillA = document.getElementById('fill-a');
+    const fillB = document.getElementById('fill-b');
+    if (animateMix) {
+      fillA.classList.add('no-anim');
+      fillB.classList.add('no-anim');
+      fillA.style.height = heightPx(tA) + 'px';
+      fillB.style.height = heightPx(tB) + 'px';
+      void fillA.offsetHeight; // force reflow
+      fillA.classList.remove('no-anim');
+      fillB.classList.remove('no-anim');
+      requestAnimationFrame(() => {
+        fillA.style.height = heightPx(Tf) + 'px';
+        fillB.style.height = heightPx(Tf) + 'px';
+      });
+    } else {
+      fillA.style.height = heightPx(Tf) + 'px';
+      fillB.style.height = heightPx(Tf) + 'px';
+    }
+    document.getElementById('tf-line').style.bottom = heightPx(Tf) + 'px';
+    document.getElementById('tf-line-label').textContent = 'Tf = ' + Tf.toFixed(1) + '°C';
+
+    // which is hotter
+    const hot = tA >= tB ? 'A' : 'B';
+    const cold = hot === 'A' ? 'B' : 'A';
+    document.getElementById('tf-sub').textContent =
+      Math.abs(tA - tB) < 0.001
+        ? 'Both substances started at the same temperature.'
+        : `Substance ${hot} cools down to Tf; substance ${cold} warms up to meet it.`;
+
+    // Heat capacity tug-of-war bars
+    const maxCap = Math.max(CA, CB, 1);
+    document.getElementById('cap-bar-a').style.width = (CA / maxCap * 100) + '%';
+    document.getElementById('cap-bar-b').style.width = (CB / maxCap * 100) + '%';
+    document.getElementById('cap-bar-a-val').textContent = Math.round(CA).toLocaleString() + ' J/°C';
+    document.getElementById('cap-bar-b-val').textContent = Math.round(CB).toLocaleString() + ' J/°C';
+
+    const bigger = CA >= CB ? 'A' : 'B';
+    const smaller = bigger === 'A' ? 'B' : 'A';
+    const bigVal = Math.max(CA, CB), smallVal = Math.min(CA, CB);
+    const ratio = smallVal > 0 ? (bigVal / smallVal) : 0;
+    document.getElementById('cap-note').textContent = ratio > 1.02
+      ? `Substance ${bigger}'s heat capacity is ${ratio.toFixed(1)}× substance ${smaller}'s — so Tf lands much closer to ${bigger}'s starting temperature. The bigger heat capacity "wins" the tug-of-war.`
+      : 'Both substances have nearly equal heat capacity, so Tf lands almost exactly halfway between their starting temperatures.';
+
+    // Step-by-step calculation
+    const hotT = hot === 'A' ? tA : tB;
+    const coldT = hot === 'A' ? tB : tA;
+    const hotC = hot === 'A' ? CA : CB;
+    const coldC = hot === 'A' ? CB : CA;
+    const hotM = hot === 'A' ? mA : mB;
+    const coldM = hot === 'A' ? mB : mA;
+    const hotc = hot === 'A' ? cA : cB;
+    const coldc = hot === 'A' ? cB : cA;
+    const Qlost = hotC * (hotT - Tf);
+    const Qgained = coldC * (Tf - coldT);
+
+    document.getElementById('step1').textContent =
+      `Q_lost (${hot}) = m×c×ΔT = ${hotM.toFixed(1)} kg × ${hotc} J/(kg·°C) × (${hotT.toFixed(0)}°C − ${Tf.toFixed(1)}°C) = ${fmt(Qlost,0)} J`;
+    document.getElementById('step2').textContent =
+      `Q_gained (${cold}) = m×c×ΔT = ${coldM.toFixed(1)} kg × ${coldc} J/(kg·°C) × (${Tf.toFixed(1)}°C − ${coldT.toFixed(0)}°C) = ${fmt(Qgained,0)} J`;
+    document.getElementById('step3').textContent =
+      Math.abs(tA - tB) < 0.001
+        ? '✓ No temperature difference, so no net heat flows either way.'
+        : `✓ Q_lost ≈ Q_gained (${fmt(Qlost,0)} J ≈ ${fmt(Qgained,0)} J) — this is Q_lost = Q_gained in action.`;
+  }
+
+  update(false);
+  window.addEventListener('resize', () => update(false));
+</script>
+</body>
+</html>
