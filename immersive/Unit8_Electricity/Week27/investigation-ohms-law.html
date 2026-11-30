@@ -581,7 +581,85 @@ textarea[hidden] + .wc{display:none}
 </style>
 </head>
 <body>
-<header class="hero"><div class="wrap"><div class="brand"><img src="https://raw.githubusercontent.com/optimaondemand/optima-assets/eeb0b335630058906d52f478028361d352253a93/images/Optima%20Final%20Circle%20-%20Owl%20Only.png" alt="">Optima Academy Online</div><div class="hphoto" data-img="hero" role="img" aria-label="A column of stacked metal discs between wooden rods, with copper strips leading away: Volta&#x27;s own battery in a museum case"><span class="hlab">Simulation investigation · 35-40 minutes</span><span class="hcred">Image: GuidoB, CC BY-SA 3.0, via Wikimedia Commons</span></div><div class="hero-g"><div><div class="kicker">Physics 1 Honors &middot; Unit 8 &middot; Week 27 &middot; Simulation Investigation</div><h1>Testing Ohm's Law</h1><div class="focusq"><div class="label">Focus</div><p>Is current really proportional to voltage for a resistor, and can you identify a hidden resistor from your data alone?</p></div><details class="objs"><summary>Objectives</summary><ul><li>I will be able to build a circuit with an ammeter in series and a voltmeter across a resistor, and explain why.</li><li>I will be able to graph I against V, find R = 1/slope, and compare it with the set value.</li><li>I will be able to identify a blind resistor from data, state my confidence, and name a limitation of the ideal model.</li></ul><p class="hint" style="margin:8px 0 0">Benchmarks: SC.912.P.10.15 &middot; SC.912.N.1.1 &middot; SC.912.N.1.6 &middot; MA.K12.MTR.6.1</p></details></div><figure class="figcard" style="margin:0"><div class="cat">Three resistors, one graph</div><svg class="w-fig" viewBox="0 0 360 185" role="img" aria-label="Three straight lines of current against voltage with different slopes"><path d="M40 160H330M40 160V20" stroke="#0D1B2E" stroke-width="2"/><path d="M40 160L320 30" stroke="#1E5AA8" stroke-width="3"/><path d="M40 160L320 108" stroke="#1E7A55" stroke-width="3"/><path d="M40 160L320 75" stroke="#D4552A" stroke-width="3" stroke-dasharray="6 4"/><text x="34" y="30" text-anchor="end" class="w-lab" style="font-size:12px">I</text><text x="330" y="178" text-anchor="end" class="w-lab" style="font-size:12px">V</text><text x="200" y="150" class="w-eq" style="font-size:14px">R = 1 / slope</text></svg><div class="cap">Steeper line, smaller resistance.</div></figure></div></div></header><nav class="tabs" aria-label="Lesson sections"><div class="wrap"><div class="tl" role="tablist"><button class="tab" data-tab="question" role="tab"><span class="n">01</span>The Question</button><button class="tab" data-tab="lab" role="tab"><span class="n">02</span>Build and Collect</button><button class="tab" data-tab="analyze" role="tab"><span class="n">03</span>Analyze</button><button class="tab" data-tab="check" role="tab"><span class="n">04</span>Check and Submit</button></div></div></nav><main class="wrap"><p class="savenote">Your plan, data, and answers save in this browser on this device only. The PDF from the last tab is your record and your submission; download it before you switch computers.</p><section class="panel" id="tab-question" role="tabpanel"><div class="vo" data-clip="v_ohminv"><div class="vo-head"><img class="vo-face" alt=""><div class="vo-who"><div class="vo-name"></div><div class="vo-title">Test the Claim</div><div class="vo-note">An AI-generated character and voice.</div></div><div class="vo-ctl"><span class="vo-time"></span><button class="btn small vo-play" type="button">&#9654; Play</button></div></div><div class="vo-stage"><svg class="st-svg" viewBox="0 0 640 300" role="img" aria-label="A circuit with an ammeter in series and a voltmeter across a resistor, data points on an I-V graph, a best-fit line with slope one over R, and a blind test">
+<header class="hero"><div class="wrap"><div class="brand"><img src="https://raw.githubusercontent.com/optimaondemand/optima-assets/eeb0b335630058906d52f478028361d352253a93/images/Optima%20Final%20Circle%20-%20Owl%20Only.png" alt="">Optima Academy Online</div><div class="hphoto" data-img="hero" role="img" aria-label="A column of stacked metal discs between wooden rods, with copper strips leading away: Volta&#x27;s own battery in a museum case"><span class="hlab">Simulation investigation · 35-40 minutes</span><span class="hcred">Image: GuidoB, CC BY-SA 3.0, via Wikimedia Commons</span></div><div class="hero-g"><div><div class="kicker">Physics 1 Honors &middot; Unit 8 &middot; Week 27 &middot; Simulation Investigation</div><h1>Testing Ohm's Law</h1>
+<!-- optima-read-aloud:start -->
+<div id="optima-read-aloud" class="ora" aria-label="Read this page aloud">
+<style>
+#optima-read-aloud{margin:14px 0 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px;border:1px solid var(--line,#DCE3EA);border-left:4px solid var(--blue,#0B6E7F);border-radius:10px;background:var(--card,#fff);font:500 14px/1.3 inherit;color:var(--ink,#0B1B33);max-width:560px}
+#optima-read-aloud .ora-k{font-size:12px;letter-spacing:.06em;color:var(--muted,#5D6B80);margin-right:2px}
+#optima-read-aloud button,#optima-read-aloud select{font:inherit;font-size:14px;min-height:36px;border-radius:8px;cursor:pointer}
+#optima-read-aloud .ora-play{background:var(--ink,#0B1B33);color:#fff;border:1.5px solid var(--ink,#0B1B33);padding:6px 14px}
+#optima-read-aloud .ora-stop{background:#fff;color:var(--ink,#0B1B33);border:1.5px solid var(--line2,#C3CED9);padding:6px 12px}
+#optima-read-aloud button:disabled{opacity:.45;cursor:default}
+#optima-read-aloud select{border:1.5px solid var(--line2,#C3CED9);background:#fff;color:var(--ink,#0B1B33);padding:4px 6px}
+#optima-read-aloud :focus-visible{outline:3px solid #FFC845;outline-offset:2px}
+#optima-read-aloud .ora-st{font-size:12px;color:var(--muted,#5D6B80)}
+.ora-hl{background:#FDF3E3!important;box-shadow:inset 4px 0 0 #C7922C;border-radius:4px}
+@media print{#optima-read-aloud{display:none!important}}
+</style>
+<span class="ora-k">READ ALOUD</span>
+<button type="button" class="ora-play" aria-label="Listen to this page">&#9654; Listen</button>
+<button type="button" class="ora-stop" aria-label="Stop reading" disabled>&#9632; Stop</button>
+<label class="ora-k" style="letter-spacing:0">Speed
+<select class="ora-rate" aria-label="Reading speed"><option value="0.8">Slower</option><option value="1" selected>Normal</option><option value="1.25">Faster</option></select></label>
+<span class="ora-st" role="status" aria-live="polite"></span>
+<script>
+(function(){
+  "use strict";
+  var box=document.getElementById("optima-read-aloud");
+  var play=box.querySelector(".ora-play"), stop=box.querySelector(".ora-stop"), rate=box.querySelector(".ora-rate"), st=box.querySelector(".ora-st");
+  if(!("speechSynthesis" in window)||!("SpeechSynthesisUtterance" in window)){play.disabled=true;rate.disabled=true;st.textContent="Read-aloud is not available in this browser.";return;}
+  var S=window.speechSynthesis, BLOCK="h1,h2,h3,h4,h5,h6,p,li,dt,dd,blockquote,figcaption,summary,td,th,.label,.kicker";
+  var SKIP="#optima-read-aloud,nav,script,style,template,noscript,svg,button,select,textarea,input,[aria-hidden='true'],.credit,.hcred,.hlab,.vo-face";
+  var queue=[], idx=0, state="idle", cur=null, hl=null, voice=null;
+  function pickVoice(){var v=S.getVoices()||[];voice=v.filter(function(x){return /^en(-|_)US/i.test(x.lang)&&/natural|google|samantha|aria|jenny/i.test(x.name);})[0]||v.filter(function(x){return /^en/i.test(x.lang);})[0]||null;}
+  pickVoice(); if(S.onvoiceschanged!==undefined){S.onvoiceschanged=pickVoice;}
+  function visible(el){return el.getClientRects().length>0&&getComputedStyle(el).visibility!=="hidden";}
+  function textOf(el){var c=el.cloneNode(true);c.querySelectorAll(SKIP).forEach(function(n){n.remove();});return (c.textContent||"").replace(/\s+/g," ").trim();}
+  function collect(){
+    var out=[], all=document.body.querySelectorAll(BLOCK);
+    for(var i=0;i<all.length;i++){var el=all[i];
+      if(el.closest(SKIP)||!visible(el))continue;
+      if(el.querySelector(BLOCK))continue;            /* read the innermost block only */
+      var t=textOf(el); if(t.length<2)continue;
+      var parts=t.match(/[^.!?;:]+[.!?;:]*\s*|.+$/g)||[t], chunk="";
+      for(var j=0;j<parts.length;j++){ if((chunk+parts[j]).length>220&&chunk){out.push({el:el,t:chunk.trim()});chunk="";} chunk+=parts[j]; }
+      if(chunk.trim())out.push({el:el,t:chunk.trim()});
+    }
+    return out;
+  }
+  function mark(el){ if(hl&&hl!==el)hl.classList.remove("ora-hl"); hl=el; if(el){el.classList.add("ora-hl"); try{el.scrollIntoView({block:"nearest",behavior:"smooth"});}catch(e){}} }
+  function ui(){ play.innerHTML= state==="playing"?"&#10074;&#10074; Pause":(state==="paused"?"&#9654; Resume":"&#9654; Listen");
+    play.setAttribute("aria-label", state==="playing"?"Pause reading":(state==="paused"?"Resume reading":"Listen to this page"));
+    stop.disabled= state==="idle"; }
+  function speakNext(){
+    if(state!=="playing")return;
+    if(idx>=queue.length){ finish("Finished."); return; }
+    var q=queue[idx]; mark(q.el);
+    var u=new SpeechSynthesisUtterance(q.t); u.rate=parseFloat(rate.value)||1; if(voice)u.voice=voice; u.lang=voice?voice.lang:"en-US";
+    u.onend=function(){ if(cur!==u)return; idx++; speakNext(); };
+    u.onerror=function(){ if(cur!==u)return; idx++; speakNext(); };
+    cur=u; S.speak(u); st.textContent="Reading "+(idx+1)+" of "+queue.length;
+  }
+  function finish(msg){ state="idle"; cur=null; S.cancel(); mark(null); ui(); st.textContent=msg||""; }
+  function pauseMedia(){ document.querySelectorAll("audio,video").forEach(function(m){ try{ if(!m.paused)m.pause(); }catch(e){} }); }
+  play.addEventListener("click",function(){
+    if(state==="playing"){ S.pause(); state="paused"; ui(); st.textContent="Paused."; return; }
+    if(state==="paused"){ state="playing"; ui(); S.resume(); if(!S.speaking){ speakNext(); } return; }
+    pauseMedia(); S.cancel(); queue=collect(); idx=0;
+    if(!queue.length){ st.textContent="Nothing to read here."; return; }
+    state="playing"; ui(); speakNext();
+  });
+  stop.addEventListener("click",function(){ finish("Stopped."); });
+  rate.addEventListener("change",function(){ if(state==="playing"){ S.cancel(); setTimeout(speakNext,60); } });
+  document.addEventListener("click",function(e){ if(state!=="idle"&&e.target.closest&&e.target.closest("[role='tab'],.tab,.tab-next,[data-tab]")&&!box.contains(e.target)){ finish(""); } },true);
+  document.addEventListener("play",function(e){ if(state!=="idle"&&e.target&&/^(AUDIO|VIDEO)$/.test(e.target.tagName)){ finish(""); } },true);
+  window.addEventListener("pagehide",function(){ S.cancel(); });
+  ui();
+})();
+</script>
+</div>
+<!-- optima-read-aloud:end --><div class="focusq"><div class="label">Focus</div><p>Is current really proportional to voltage for a resistor, and can you identify a hidden resistor from your data alone?</p></div><details class="objs"><summary>Objectives</summary><ul><li>I will be able to build a circuit with an ammeter in series and a voltmeter across a resistor, and explain why.</li><li>I will be able to graph I against V, find R = 1/slope, and compare it with the set value.</li><li>I will be able to identify a blind resistor from data, state my confidence, and name a limitation of the ideal model.</li></ul><p class="hint" style="margin:8px 0 0">Benchmarks: SC.912.P.10.15 &middot; SC.912.N.1.1 &middot; SC.912.N.1.6 &middot; MA.K12.MTR.6.1</p></details></div><figure class="figcard" style="margin:0"><div class="cat">Three resistors, one graph</div><svg class="w-fig" viewBox="0 0 360 185" role="img" aria-label="Three straight lines of current against voltage with different slopes"><path d="M40 160H330M40 160V20" stroke="#0D1B2E" stroke-width="2"/><path d="M40 160L320 30" stroke="#1E5AA8" stroke-width="3"/><path d="M40 160L320 108" stroke="#1E7A55" stroke-width="3"/><path d="M40 160L320 75" stroke="#D4552A" stroke-width="3" stroke-dasharray="6 4"/><text x="34" y="30" text-anchor="end" class="w-lab" style="font-size:12px">I</text><text x="330" y="178" text-anchor="end" class="w-lab" style="font-size:12px">V</text><text x="200" y="150" class="w-eq" style="font-size:14px">R = 1 / slope</text></svg><div class="cap">Steeper line, smaller resistance.</div></figure></div></div></header><nav class="tabs" aria-label="Lesson sections"><div class="wrap"><div class="tl" role="tablist"><button class="tab" data-tab="question" role="tab"><span class="n">01</span>The Question</button><button class="tab" data-tab="lab" role="tab"><span class="n">02</span>Build and Collect</button><button class="tab" data-tab="analyze" role="tab"><span class="n">03</span>Analyze</button><button class="tab" data-tab="check" role="tab"><span class="n">04</span>Check and Submit</button></div></div></nav><main class="wrap"><p class="savenote">Your plan, data, and answers save in this browser on this device only. The PDF from the last tab is your record and your submission; download it before you switch computers.</p><section class="panel" id="tab-question" role="tabpanel"><div class="vo" data-clip="v_ohminv"><div class="vo-head"><img class="vo-face" alt=""><div class="vo-who"><div class="vo-name"></div><div class="vo-title">Test the Claim</div><div class="vo-note">An AI-generated character and voice.</div></div><div class="vo-ctl"><span class="vo-time"></span><button class="btn small vo-play" type="button">&#9654; Play</button></div></div><div class="vo-stage"><svg class="st-svg" viewBox="0 0 640 300" role="img" aria-label="A circuit with an ammeter in series and a voltmeter across a resistor, data points on an I-V graph, a best-fit line with slope one over R, and a blind test">
 <g data-step="0" class="keep"><path d="M40 260H330M40 260V40" stroke="#0D1B2E" stroke-width="2"/><text x="330" y="280" text-anchor="end" class="st-s">V</text><text x="30" y="50" text-anchor="end" class="st-s">I</text><text x="380" y="50" class="st-s">Ohm: I ∝ V ?</text></g>
 <g data-step="1"><rect x="380" y="80" width="230" height="120" rx="10" fill="none" stroke="#0D1B2E" stroke-width="2"/><path d="M370 120h20M376 132h8" stroke="#0D1B2E" stroke-width="3"/><circle cx="495" cy="80" r="12" fill="#fff" stroke="#1E5AA8" stroke-width="2"/><text x="495" y="85" text-anchor="middle" class="st-s" style="font-size:11px">A</text>
 <path d="M610 120l8 5-16 10 16 10-8 5" fill="none" stroke="#D4552A" stroke-width="2.5"/><circle cx="560" cy="140" r="12" fill="#fff" stroke="#1E7A55" stroke-width="2"/><text x="560" y="145" text-anchor="middle" class="st-s" style="font-size:11px">V</text></g>
@@ -1319,5 +1397,95 @@ function commas(x, n){ var s = fmt(x, n); var p = s.split('.'); p[0] = p[0].repl
   IDS.forEach(render);
 })();
 </script>
+<!-- canvas-frame-kit:start -->
+<style>
+/* ---------- Canvas frame kit ---------- */
+.framed .drawer{position:absolute;top:var(--vis-top,0px);bottom:auto;height:var(--vis-h,100vh);transition:top .15s ease}
+.framed .zoomer{position:absolute;top:var(--vis-top,0px);bottom:auto;height:var(--vis-h,100vh)}
+.framed .tabs{position:relative;transition:transform .12s ease}
+.framed .tabs.floating{box-shadow:0 6px 16px rgba(14,28,66,.12)}
+.tabs-anchor{height:0}
+</style>
+<script>
+/* ---------- Canvas frame kit (added for the course site) ----------
+   Inside a Canvas iframe the page does not scroll itself; the Canvas page scrolls around it. So:
+   1. track which slice of this page is on screen (IntersectionObserver on thin strips),
+   2. keep the drawers, the figure zoom and the tab bar inside that slice,
+   3. after a tab change, bring the tab bar back into view,
+   4. tell Canvas the page height (lti.frameResize), for hosts that honor it. */
+/* a link can open a tab directly: page.html#report */
+(function(){
+  var h = (location.hash || '').slice(1);
+  if (h && typeof switchTab === 'function' && document.querySelector('.tab[data-tab="' + h.replace(/[^a-z0-9_-]/gi, '') + '"]')) switchTab(h, true);
+})();
+(function(){
+  var framed = false; try { framed = window.self !== window.top; } catch(e){ framed = true; }
+  if (!framed) return;
+  var R = document.documentElement; R.classList.add('framed');
+  var bar = document.querySelector('.tabs');
+  var anchor = document.createElement('div'); anchor.className = 'tabs-anchor';
+  if (bar) bar.parentNode.insertBefore(anchor, bar);
+  var vis = { top: 0, h: Math.min(window.innerHeight, 900) }, seen = {};
+  function pageH(){ return Math.ceil(document.body.getBoundingClientRect().bottom + window.scrollY); }
+  function apply(){
+    R.style.setProperty('--vis-top', vis.top + 'px');
+    R.style.setProperty('--vis-h', vis.h + 'px');
+    if (bar) {
+      var nat = anchor.getBoundingClientRect().top + window.scrollY + (parseFloat(getComputedStyle(bar).marginTop) || 0), max = pageH() - bar.offsetHeight;
+      var dy = Math.max(0, Math.min(vis.top - nat, max - nat));
+      bar.style.transform = dy > 0 ? 'translateY(' + dy + 'px)' : '';
+      bar.classList.toggle('floating', dy > 0);
+    }
+  }
+  /* visible slice */
+  var STEP = 100, layer = document.createElement('div'), io = null, n = 0;
+  layer.setAttribute('aria-hidden', 'true');
+  layer.style.cssText = 'position:absolute;left:0;top:0;width:2px;height:0;pointer-events:none;visibility:hidden;z-index:-1';
+  document.body.appendChild(layer);
+  var th = []; for (var i = 0; i <= 20; i++) th.push(i / 20);
+  function onIO(entries){
+    entries.forEach(function(e){
+      var k = e.target.dataset.i;
+      if (e.isIntersecting && e.intersectionRect.height > 0) seen[k] = [e.intersectionRect.top + window.scrollY, e.intersectionRect.bottom + window.scrollY];
+      else delete seen[k];
+    });
+    var t = Infinity, b = -Infinity;
+    for (var k in seen) { t = Math.min(t, seen[k][0]); b = Math.max(b, seen[k][1]); }
+    if (t < Infinity && b - t > 40) { vis.top = Math.round(t); vis.h = Math.round(b - t); apply(); }
+  }
+  function strips(){
+    var want = Math.ceil(pageH() / STEP) + 1;
+    if (!io) io = new IntersectionObserver(onIO, { threshold: th });
+    while (n < want) {
+      var d = document.createElement('div'); d.dataset.i = n;
+      d.style.cssText = 'position:absolute;left:0;width:2px;top:' + (n * STEP) + 'px;height:' + STEP + 'px';
+      layer.appendChild(d); io.observe(d); n++;
+    }
+  }
+  /* height for Canvas */
+  var lastH = 0;
+  function post(){
+    var h = pageH() + 24;
+    if (Math.abs(h - lastH) < 8) return; lastH = h;
+    try { window.parent.postMessage(JSON.stringify({ subject: 'lti.frameResize', height: h }), '*'); } catch(e){}
+  }
+  function changed(){ strips(); post(); apply(); }
+  if (window.ResizeObserver) new ResizeObserver(changed).observe(document.body);
+  window.addEventListener('load', changed);
+  changed();
+  /* tab change: jump back to the tab bar if it is above the visible slice */
+  var user = false;
+  ['pointerdown', 'keydown'].forEach(function(t){ document.addEventListener(t, function(){ user = true; }, true); });
+  document.addEventListener('tabchange', function(){
+    if (!user || !bar) return;
+    setTimeout(function(){
+      var nat = anchor.getBoundingClientRect().top + window.scrollY;
+      if (vis.top > nat + 4) { try { anchor.scrollIntoView({ block: 'start' }); } catch(e){ anchor.scrollIntoView(true); } }
+      changed();
+    }, 30);
+  });
+})();
+</script>
+<!-- canvas-frame-kit:end -->
 </body>
 </html>
