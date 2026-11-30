@@ -1014,6 +1014,34 @@ details.selfcheck:not(.ready) summary{color:var(--muted);cursor:not-allowed}
     </div>
   </div>
 
+<!-- spatial-card:start -->
+  <style>
+  .room{border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:#0B1B33;color:#fff;text-align:center;box-shadow:0 14px 30px rgba(11,27,51,.14)}
+  .room .start{padding:64px 20px;background:radial-gradient(ellipse at 50% 30%,rgba(30,90,160,.55),transparent 70%)}
+  .room .start p{margin:0 0 18px;font:600 12px/1.3 var(--mono,monospace);letter-spacing:.14em;text-transform:uppercase;color:#CFE0F2}
+  .room .start .btn{font-size:17px;padding:13px 24px}
+  .room iframe{display:block;width:100%;aspect-ratio:16/9;min-height:440px;border:0;background:#000}
+  .sp-keys{font:14.5px/1.55 var(--ui);color:var(--muted);margin:12px 2px 0}
+  .sp-keys b{color:var(--ink)}
+  </style>
+  <div class="sec" id="spatial-room"><div class="sec-h"><span class="num">3D</span><h2>Wave Bench: a 3D room for this week</h2></div>
+    <p>Walk around a frozen rope wave, name its parts, sort six waves by how the medium moves, and use the Wave Maker to find out what sets frequency, speed and wavelength. About 20 minutes. This room is practice: nothing in it is graded.</p>
+    <div class="room" data-app="https://optimaondemand.github.io/optima-spatial/app/" data-world="physics-1" data-lesson="19" data-key="ph1h-907409de671dff80" data-title="Wave Bench"><div class="start"><p>The Physics Lab &middot; Week 19</p><button class="btn" type="button">&#9654; Start the 3D room</button></div></div>
+    <p class="sp-keys"><b>Moving around:</b> W A S D to walk, arrow keys or drag to look, R and F to go up and down. Click a piece to pick it up; click it again to let go.</p>
+  </div>
+  <script>
+  /* start the 3D room: this world's own key is carried on the card, so the Canvas embed address needs no change */
+  (function(){
+    var box = document.querySelector('#spatial-room .room'); if (!box) return;
+    box.querySelector('button').addEventListener('click', function(){
+      var f = document.createElement('iframe');
+      f.src = box.dataset.app + '?world=' + encodeURIComponent(box.dataset.world) + '&lesson=' + encodeURIComponent(box.dataset.lesson) + '#k=' + encodeURIComponent(box.dataset.key);
+      f.title = box.dataset.title + ' (3D room)'; f.allow = 'fullscreen; clipboard-write'; f.allowFullscreen = true;
+      box.replaceChildren(f); f.focus();
+    });
+  })();
+  </script>
+<!-- spatial-card:end -->
   <div class="next"><button class="btn ghost" data-go="describe" type="button">&larr; Describing a Wave</button><button class="btn" data-go="studio" type="button">Next: Problem Studio &rarr;</button></div>
 </section>
 
